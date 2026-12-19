@@ -1,0 +1,2 @@
+-- Phase 1 intentionally contains no application seed data.
+-- Add development-only fixtures only after the schema and RLS model are approved.
