@@ -1,43 +1,13 @@
-import { ScrollView, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { Link, router } from "expo-router";
+import { useState } from "react";
+import { Text, View } from "react-native";
 
-import { ScreenContainer } from "@/components/screen-container";
+import { AppScreen } from "@/components/ui/app-screen";
+import { Avatar, Card, IconButton, Pill, ProgressBar, SectionHeader } from "@/components/ui/wird-ui";
+import { mockFriends, mockGroups } from "@/features/mock-data";
 
 export default function HomeScreen() {
-  return (
-    <ScreenContainer className="bg-background">
-      <ScrollView
-        contentContainerStyle={{ flexGrow: 1, padding: 24 }}
-        showsVerticalScrollIndicator={false}
-      >
-        <View className="flex-1 justify-between gap-10 pt-8">
-          <View className="gap-8">
-            <View className="gap-3">
-              <Text className="text-sm font-semibold uppercase tracking-[3px] text-primary">
-                WIRD / وِرد
-              </Text>
-              <Text className="max-w-sm text-4xl font-bold leading-tight text-foreground">
-                Your daily wird, with friends who help you stay consistent.
-              </Text>
-              <Text className="max-w-sm text-base leading-7 text-muted">
-                A quiet place for your Quran reading habit and the people who help you keep it.
-              </Text>
-            </View>
-
-            <View className="gap-4 rounded-3xl border border-border bg-surface p-6">
-              <View className="h-2 w-16 rounded-full bg-primary" />
-              <Text className="text-xl font-semibold text-foreground">Foundation ready</Text>
-              <Text className="text-base leading-6 text-muted">
-                WIRD is being built in focused phases, with privacy, consistency, and a calm
-                reading experience at its core.
-              </Text>
-            </View>
-          </View>
-
-          <Text className="text-center text-sm text-muted">
-            وردك اليومي، ورفقة تعينك على الثبات.
-          </Text>
-        </View>
-      </ScrollView>
-    </ScreenContainer>
-  );
+  const [completed, setCompleted] = useState(false);
+  return <AppScreen><View className="gap-7"><View className="flex-row items-center justify-between"><View className="flex-row items-center gap-3"><Avatar initials="SA" color="#176B5B" size={48} /><View><Text className="text-sm text-muted">Good morning,</Text><Text className="text-xl font-bold text-foreground">Sadiya</Text></View></View><IconButton icon="notifications-outline" accessibilityLabel="Notifications" onPress={() => router.push("/notifications" as never)} /></View><View className="gap-1"><Text className="text-sm font-bold text-primary">Sunday, December 20</Text><Text className="text-3xl font-bold leading-tight text-foreground">A little reading,{"\n"}a lot of steadiness.</Text></View><Card className="gap-5"><View className="flex-row items-start justify-between"><View className="gap-1"><Text className="text-sm font-bold text-muted">TODAY&apos;S WIRD</Text><Text className="text-2xl font-bold text-foreground">Half Juz</Text><Text className="text-sm text-muted">Family Wird · 8 members</Text></View><Pill label={completed ? "Completed" : "In progress"} tone={completed ? "success" : "accent"} /></View><View className="gap-2"><View className="flex-row justify-between"><Text className="text-sm font-bold text-foreground">{completed ? "100% complete" : "4 of 10 pages"}</Text><Text className="text-sm text-muted">{completed ? "Done for today" : "40%"}</Text></View><ProgressBar value={completed ? 100 : 40} /></View><View className="flex-row gap-3"><Link href="/quran" className="flex-1 rounded-2xl bg-primary p-4 text-center font-bold text-background">Read today&apos;s wird</Link><IconButton icon={completed ? "checkmark-circle" : "checkmark-circle-outline"} filled={completed} accessibilityLabel="Toggle completion" onPress={() => setCompleted((value) => !value)} /></View></Card><Card className="gap-4"><View className="flex-row items-center justify-between"><View className="flex-row items-center gap-3"><View className="h-12 w-12 items-center justify-center rounded-2xl bg-primary/10"><Ionicons name="flame-outline" size={25} color="#176B5B" /></View><View><Text className="text-sm text-muted">Personal streak</Text><Text className="text-2xl font-bold text-foreground">12 days</Text></View></View><Pill label="Best 28 days" /></View><View className="flex-row gap-2">{[1, 1, 1, 1, 1, 0, 1].map((done, i) => <View key={i} className={`h-2 flex-1 rounded-full ${done ? "bg-primary" : "bg-border"}`} />)}</View><Text className="text-xs text-muted">Your rhythm is yours. Keep it gentle and steady.</Text></Card><View><SectionHeader title="Your groups" action="See all" href="/(tabs)/groups" />{mockGroups.slice(0, 2).map((group) => <Link href={`/group/${group.id}` as never} key={group.id} className="mb-3 rounded-2xl border border-border bg-surface p-4"><View className="flex-row items-center gap-3"><Avatar initials={group.initials} color={group.color} size={42} /><View className="flex-1"><Text className="font-bold text-foreground">{group.name}</Text><Text className="text-xs text-muted">{group.completed}/{group.members} completed today</Text></View><View className="items-end"><Text className="font-bold text-primary">{group.streak}</Text><Text className="text-[10px] text-muted">day streak</Text></View></View><View className="mt-3"><ProgressBar value={(group.completed / group.members) * 100} /></View></Link>)}</View><View><SectionHeader title="From your friends" action="See all" href="/(tabs)/friends" />{mockFriends.slice(0, 2).map((friend) => <View key={friend.id} className="mb-3 flex-row items-center gap-3"><Avatar initials={friend.initials} color={friend.color} size={40} online={friend.online} /><View className="flex-1"><Text className="font-bold text-foreground">{friend.name}</Text><Text className="text-xs text-muted">{friend.activity}</Text></View><Text className="text-sm font-bold text-primary">{friend.streak}d</Text></View>)}</View></View></AppScreen>;
 }

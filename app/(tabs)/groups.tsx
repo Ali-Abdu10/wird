@@ -1,5 +1,15 @@
-import { PhasePlaceholder } from "@/components/phase-placeholder";
+import { Link } from "expo-router";
+import { useState } from "react";
+import { Modal, Text, View } from "react-native";
+
+import { AppScreen } from "@/components/ui/app-screen";
+import { Avatar, Card, InputField, PrimaryButton, ProgressBar, SecondaryButton, SectionHeader } from "@/components/ui/wird-ui";
+import { mockGroups, type ReadingGroup } from "@/features/mock-data";
 
 export default function GroupsScreen() {
-  return <PhasePlaceholder eyebrow="Groups" title="Reading groups" description="Private group setup and invitations will be implemented in Phase 4." backHref="/(tabs)" />;
+  const [groups, setGroups] = useState(mockGroups);
+  const [showCreate, setShowCreate] = useState(false);
+  const [name, setName] = useState("");
+  const createGroup = () => { if (!name.trim()) return; setGroups((items) => [{ id: `new-${Date.now()}`, name: name.trim(), initials: name.trim().slice(0, 2).toUpperCase(), color: "#176B5B", members: 1, streak: 0, completed: 0, target: "Quarter Juz daily" }, ...items]); setName(""); setShowCreate(false); };
+  return <AppScreen><View className="gap-6"><View className="flex-row items-end justify-between"><View><Text className="text-sm font-bold uppercase tracking-[2px] text-primary">Shared rhythm</Text><Text className="text-3xl font-bold text-foreground">Groups</Text></View><PrimaryButton title="New group" icon="add" compact onPress={() => setShowCreate(true)} /></View><View className="rounded-3xl bg-primary p-5"><Text className="text-sm font-bold text-background/70">YOUR GROUP STREAK</Text><Text className="mt-1 text-4xl font-bold text-background">14 days</Text><Text className="mt-1 text-sm text-background/80">A shared rhythm, never a competition.</Text></View><View><SectionHeader title={`${groups.length} active groups`} />{groups.map((group: ReadingGroup) => <Link key={group.id} href={`/group/${group.id}` as never} className="mb-3"><Card className="gap-4"><View className="flex-row items-center gap-3"><Avatar initials={group.initials} color={group.color} size={48} /><View className="flex-1"><Text className="text-base font-bold text-foreground">{group.name}</Text><Text className="text-xs text-muted">{group.members} members · {group.target}</Text></View><Text className="font-bold text-primary">{group.streak}d</Text></View><View className="flex-row justify-between"><Text className="text-xs font-bold text-muted">Today&apos;s completion</Text><Text className="text-xs font-bold text-foreground">{group.completed}/{group.members}</Text></View><ProgressBar value={(group.completed / group.members) * 100} /></Card></Link>)}</View></View><Modal visible={showCreate} transparent animationType="slide" onRequestClose={() => setShowCreate(false)}><View className="flex-1 justify-end bg-black/40"><View className="gap-5 rounded-t-[32px] bg-background p-6"><View className="flex-row items-center justify-between"><Text className="text-2xl font-bold text-foreground">Create a group</Text><SecondaryButton title="Close" compact onPress={() => setShowCreate(false)} /></View><InputField label="Group name" value={name} onChangeText={setName} placeholder="e.g. Morning pages" /><Text className="text-sm leading-5 text-muted">This creates a local mock group. Invitations and permissions arrive in Phase 4.</Text><PrimaryButton title="Create mock group" onPress={createGroup} /></View></View></Modal></AppScreen>;
 }
