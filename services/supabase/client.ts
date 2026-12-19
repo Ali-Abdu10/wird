@@ -1,17 +1,26 @@
 import "react-native-url-polyfill/auto";
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-import { requireSupabaseEnv } from "@/config/env";
+import { getSupabaseEnv } from "@/config/env";
 
-const { url, anonKey } = requireSupabaseEnv();
+let client: SupabaseClient | null = null;
+const env = getSupabaseEnv();
 
-export const supabase = createClient(url, anonKey, {
-  auth: {
-    storage: AsyncStorage,
-    autoRefreshToken: true,
-    persistSession: true,
-    detectSessionInUrl: false,
-  },
-});
+if (env) {
+  client = createClient(env.url, env.anonKey, {
+    auth: {
+      storage: AsyncStorage,
+      autoRefreshToken: true,
+      persistSession: true,
+      detectSessionInUrl: false,
+    },
+  });
+}
+
+export function getSupabaseClient() {
+  return client;
+}
+
+export const supabase = client;

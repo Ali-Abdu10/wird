@@ -9,6 +9,7 @@ import { Platform } from "react-native";
 import "@/lib/_core/nativewind-pressable";
 import { ThemeProvider } from "@/lib/theme-provider";
 import { LocalizationProvider } from "@/lib/localization-provider";
+import { AuthProvider } from "@/lib/auth-provider";
 import {
   SafeAreaFrameContext,
   SafeAreaInsetsContext,
@@ -89,6 +90,7 @@ export default function RootLayout() {
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="index" />
             <Stack.Screen name="(auth)" />
+            <Stack.Screen name="auth/callback" />
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="quran" />
             <Stack.Screen name="notifications" />
@@ -106,6 +108,7 @@ export default function RootLayout() {
     return (
       <ThemeProvider>
         <LocalizationProvider>
+          <AuthProvider>
           <SafeAreaProvider initialMetrics={providerInitialMetrics}>
           <SafeAreaFrameContext.Provider value={frame}>
             <SafeAreaInsetsContext.Provider value={insets}>
@@ -113,6 +116,7 @@ export default function RootLayout() {
             </SafeAreaInsetsContext.Provider>
           </SafeAreaFrameContext.Provider>
           </SafeAreaProvider>
+          </AuthProvider>
         </LocalizationProvider>
       </ThemeProvider>
     );
@@ -121,7 +125,9 @@ export default function RootLayout() {
   return (
     <ThemeProvider>
       <LocalizationProvider>
-        <SafeAreaProvider initialMetrics={providerInitialMetrics}>{content}</SafeAreaProvider>
+        <AuthProvider>
+          <SafeAreaProvider initialMetrics={providerInitialMetrics}>{content}</SafeAreaProvider>
+        </AuthProvider>
       </LocalizationProvider>
     </ThemeProvider>
   );

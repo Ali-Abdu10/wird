@@ -7,4 +7,6 @@ export type UserProfile = {
   displayName: string;
   timezone: string;
   avatarUrl: string | null;
+  createdAt: string;
+  updatedAt: string;
 };

@@ -1,17 +1,21 @@
-import { Tabs } from "expo-router";
+import { Redirect, Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { HapticTab } from "@/components/haptic-tab";
 import { Ionicons } from "@expo/vector-icons";
 import { Platform } from "react-native";
 import { useColors } from "@/hooks/use-colors";
+import { useAuth } from "@/lib/auth-provider";
 
 export default function TabLayout() {
+  const { status } = useAuth();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const bottomPadding = Platform.OS === "web" ? 12 : Math.max(insets.bottom, 8);
   const tabBarHeight = 56 + bottomPadding;
 
+  if (status === "loading") return null;
+  if (status !== "authenticated") return <Redirect href="/(auth)/welcome" />;
   return (
     <Tabs
       screenOptions={{
@@ -51,6 +55,7 @@ export default function TabLayout() {
         name="profile"
         options={{ title: "Profile", tabBarIcon: ({ color }) => <Ionicons size={22} name="person-outline" color={String(color)} /> }}
       />
+      <Tabs.Screen name="profile-edit" options={{ href: null }} />
     </Tabs>
   );
 }

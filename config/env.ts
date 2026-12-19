@@ -7,15 +7,15 @@ export const appEnv = {
   isSupabaseConfigured: Boolean(supabaseUrl && supabaseAnonKey),
 } as const;
 
-export function requireSupabaseEnv() {
-  if (!appEnv.isSupabaseConfigured) {
-    throw new Error(
-      "Supabase is not configured. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to the environment.",
-    );
-  }
+export function getSupabaseEnv() {
+  if (!appEnv.isSupabaseConfigured) return null;
+  return { url: appEnv.supabaseUrl, anonKey: appEnv.supabaseAnonKey };
+}
 
-  return {
-    url: appEnv.supabaseUrl,
-    anonKey: appEnv.supabaseAnonKey,
-  };
+export function requireSupabaseEnv() {
+  const env = getSupabaseEnv();
+  if (!env) {
+    throw new Error("Supabase is not configured. Add the authorized development URL and anon key.");
+  }
+  return env;
 }
