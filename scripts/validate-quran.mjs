@@ -19,12 +19,12 @@ assert.equal(data.version, "1.1");
 const decodeEntities = (value) =>
   value.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 const attribute = (tag, name) => {
-  const match = tag.match(new RegExp(`\\b${name}="([^"]*)"`));
+  const match = tag.match(new RegExp(\`\\b\${name}="([^"]*)"\`));
   return match ? decodeEntities(match[1]) : undefined;
 };
 
 const sourceSurahs = [];
-const surahPattern = /<sura\\b[^>]*>([\\s\\S]*?)<\\/sura>/g;
+const surahPattern = /<sura\b[^>]*>([\s\S]*?)<\/sura>/g;
 let surahMatch;
 while ((surahMatch = surahPattern.exec(xml))) {
   const openingTag = surahMatch[0].slice(0, surahMatch[0].indexOf(">") + 1);
@@ -33,7 +33,7 @@ while ((surahMatch = surahPattern.exec(xml))) {
     name: attribute(openingTag, "name"),
     ayahs: [],
   };
-  const ayahPattern = /<aya\\b[^>]*\\/>/g;
+  const ayahPattern = /<aya\b[^>]*\/>/g;
   let ayahMatch;
   while ((ayahMatch = ayahPattern.exec(surahMatch[1]))) {
     const tag = ayahMatch[0];
@@ -56,22 +56,22 @@ const seen = new Set();
 for (let index = 0; index < sourceSurahs.length; index += 1) {
   const source = sourceSurahs[index];
   const bundled = data.surahs[index];
-  assert.equal(source.number, index + 1, `Source surah order invalid at ${index + 1}`);
-  assert.equal(bundled.number, source.number, `JSON surah number mismatch at ${index + 1}`);
-  assert.equal(bundled.name, source.name, `JSON surah name mismatch at ${index + 1}`);
-  assert.equal(bundled.ayahs.length, source.ayahs.length, `Ayah count mismatch in surah ${source.number}`);
+  assert.equal(source.number, index + 1, \`Source surah order invalid at \${index + 1}\`);
+  assert.equal(bundled.number, source.number, \`JSON surah number mismatch at \${index + 1}\`);
+  assert.equal(bundled.name, source.name, \`JSON surah name mismatch at \${index + 1}\`);
+  assert.equal(bundled.ayahs.length, source.ayahs.length, \`Ayah count mismatch in surah \${source.number}\`);
   for (let ayahIndex = 0; ayahIndex < source.ayahs.length; ayahIndex += 1) {
     const original = source.ayahs[ayahIndex];
     const copy = bundled.ayahs[ayahIndex];
-    const id = `${source.number}:${original.number}`;
-    assert.equal(original.number, ayahIndex + 1, `Source ayah sequence invalid at ${id}`);
-    assert.equal(copy.number, original.number, `JSON ayah number mismatch at ${id}`);
-    assert.equal(copy.text, original.text, `Quran text changed during conversion at ${id}`);
-    assert.equal(copy.bismillah, original.bismillah, `Bismillah metadata changed at ${id}`);
-    assert.ok(copy.text.length > 0, `Empty ayah at ${id}`);
-    assert.ok(!seen.has(id), `Duplicate ayah ID ${id}`);
+    const id = \`\${source.number}:\${original.number}\`;
+    assert.equal(original.number, ayahIndex + 1, \`Source ayah sequence invalid at \${id}\`);
+    assert.equal(copy.number, original.number, \`JSON ayah number mismatch at \${id}\`);
+    assert.equal(copy.text, original.text, \`Quran text changed during conversion at \${id}\`);
+    assert.equal(copy.bismillah, original.bismillah, \`Bismillah metadata changed at \${id}\`);
+    assert.ok(copy.text.length > 0, \`Empty ayah at \${id}\`);
+    assert.ok(!seen.has(id), \`Duplicate ayah ID \${id}\`);
     seen.add(id);
   }
 }
 assert.equal(seen.size, 6236, "Expected 6236 unique (surah, ayah) identifiers");
-console.log(`Quran dataset valid: 114 surahs, 6236 ayahs. SHA-256 ${sha256}`);
+console.log(\`Quran dataset valid: 114 surahs, 6236 ayahs. SHA-256 \${sha256}\`);

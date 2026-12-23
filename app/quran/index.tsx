@@ -7,7 +7,6 @@ import quranData from "@/assets/quran/quran.json";
 import { AuthGuard } from "@/components/auth-guard";
 import { AppScreen } from "@/components/ui/app-screen";
 import { useColors } from "@/hooks/use-colors";
-import { useLocalization } from "@/lib/localization-provider";
 
 type QuranAyah = { number: number; text: string; bismillah?: string };
 type QuranSurah = { number: number; name: string; ayahs: QuranAyah[] };
@@ -19,7 +18,6 @@ const BOOKMARK_KEY = "wird:quran:bookmark";
 
 export default function QuranReaderScreen() {
   const colors = useColors();
-  const { isRTL } = useLocalization();
   const [surahNumber, setSurahNumber] = useState(1);
   const [ayahNumber, setAyahNumber] = useState(1);
   const [fontSize, setFontSize] = useState(27);
