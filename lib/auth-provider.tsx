@@ -1,44 +1,204 @@
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { appEnv } from "@/config/env";
 import { getProfile, logout as logoutService } from "@/services/supabase/auth";
 import { getSupabaseClient } from "@/services/supabase/client";
 import type { UserProfile } from "@/types/domain";
 
-type AuthStatus = "loading" | "unauthenticated" | "authenticated" | "verification_pending" | "missing_profile" | "error" | "missing_config";
-type AuthContextValue = { status: AuthStatus; session: Session | null; profile: UserProfile | null; error: string | null; refreshProfile: () => Promise<void>; logout: () => Promise<{ error: string | null }>; };
-const AuthContext = createContext<AuthContextValue | null>(null);
+export type AuthStatus =
+  | "loading"
+  | "unauthenticated"
+  | "authenticated"
+  | "verification_pending"
+  | "missing_profile"
+  | "error"
+  | "missing_config";
 
-async function hydrateProfile(session: Session | null, setState: (value: { status: AuthStatus; profile: UserProfile | null; error: string | null }) => void) {
-  if (!session?.user) { setState({ status: "unauthenticated", profile: null, error: null }); return; }
-  if (!session.user.email_confirmed_at) { setState({ status: "verification_pending", profile: null, error: "Please verify your email before continuing." }); return; }
-  const result = await getProfile(session.user.id);
-  if (result.error || !result.data) setState({ status: "missing_profile", profile: null, error: result.error });
-  else setState({ status: "authenticated", profile: result.data, error: null });
-}
+export type AuthContextValue = {
+  status: AuthStatus;
+  session: Session | null;
+  profile: UserProfile | null;
+  error: string | null;
+  intendedRoute: string | null;
+  setIntendedRoute: (route: string | null) => void;
+  consumeIntendedRoute: () => string | null;
+  refreshProfile: () => Promise<void>;
+  logout: () => Promise<{ error: string | null }>;
+};
+
+const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const supabase = getSupabaseClient();
   const [session, setSession] = useState<Session | null>(null);
-  const [status, setStatus] = useState<AuthStatus>(appEnv.isSupabaseConfigured ? "loading" : "missing_config");
+  const [status, setStatus] = useState<AuthStatus>(
+    appEnv.isSupabaseConfigured ? "loading" : "missing_config",
+  );
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [error, setError] = useState<string | null>(appEnv.isSupabaseConfigured ? null : "Supabase is not configured for this environment.");
+  const [error, setError] = useState<string | null>(
+    appEnv.isSupabaseConfigured ? null : "Supabase is not configured for this environment.",
+  );
+  const [intendedRoute, setIntendedRouteState] = useState<string | null>(null);
 
-  const setHydratedState = useCallback((value: { status: AuthStatus; profile: UserProfile | null; error: string | null }) => { setStatus(value.status); setProfile(value.profile); setError(value.error); }, []);
-  const refreshProfile = useCallback(async () => { await hydrateProfile(session, setHydratedState); }, [session, setHydratedState]);
+  // Monotonically increasing version counter to prevent stale async responses
+  // (from getSession or slow getProfile calls) from overwriting newer auth state.
+  const authVersionRef = useRef(0);
+  const mountedRef = useRef(true);
+  const intendedRouteRef = useRef<string | null>(null);
+
+  const setIntendedRoute = useCallback((route: string | null) => {
+    intendedRouteRef.current = route;
+    setIntendedRouteState(route);
+  }, []);
+
+  const consumeIntendedRoute = useCallback(() => {
+    const route = intendedRouteRef.current;
+    intendedRouteRef.current = null;
+    setIntendedRouteState(null);
+    return route;
+  }, []);
+
+  const hydrateForSession = useCallback(async (nextSession: Session | null, version: number) => {
+    if (!mountedRef.current || version !== authVersionRef.current) return;
+
+    setSession(nextSession);
+
+    if (!nextSession?.user) {
+      setProfile(null);
+      setStatus("unauthenticated");
+      setError(null);
+      return;
+    }
+
+    if (!nextSession.user.email_confirmed_at) {
+      setProfile(null);
+      setStatus("verification_pending");
+      setError("Please verify your email before continuing.");
+      return;
+    }
+
+    const result = await getProfile(nextSession.user.id);
+
+    // Discard stale profile hydration if a newer auth event or unmount occurred
+    if (!mountedRef.current || version !== authVersionRef.current) return;
+
+    if (result.error || !result.data) {
+      setProfile(null);
+      setStatus("missing_profile");
+      setError(result.error);
+      return;
+    }
+
+    setProfile(result.data);
+    setStatus("authenticated");
+    setError(null);
+  }, []);
+
+  const refreshProfile = useCallback(async () => {
+    const version = ++authVersionRef.current;
+    await hydrateForSession(session, version);
+  }, [hydrateForSession, session]);
 
   useEffect(() => {
+    mountedRef.current = true;
     if (!supabase) return;
-    let active = true;
-    supabase.auth.getSession().then(({ data }) => { if (!active) return; setSession(data.session); void hydrateProfile(data.session, setHydratedState); });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event: AuthChangeEvent, nextSession) => { setSession(nextSession); void hydrateProfile(nextSession, setHydratedState); });
-    return () => { active = false; listener.subscription.unsubscribe(); };
-  }, [setHydratedState, supabase]);
 
-  const logout = useCallback(async () => { const result = await logoutService(); setSession(null); setProfile(null); setStatus("unauthenticated"); setError(result.error); return { error: result.error }; }, []);
-  const value = useMemo(() => ({ status, session, profile, error, refreshProfile, logout }), [error, logout, profile, refreshProfile, session, status]);
+    // Track whether onAuthStateChange has already delivered a newer event
+    // so an in-flight getSession() cannot overwrite it.
+    let authEventReceived = false;
+
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event: AuthChangeEvent, nextSession) => {
+        authEventReceived = true;
+        const version = ++authVersionRef.current;
+        void hydrateForSession(nextSession, version);
+      },
+    );
+
+    const initialVersion = ++authVersionRef.current;
+    supabase.auth
+      .getSession()
+      .then(({ data, error: sessionError }) => {
+        if (!mountedRef.current || authEventReceived || initialVersion !== authVersionRef.current) {
+          return;
+        }
+        if (sessionError) {
+          setSession(null);
+          setProfile(null);
+          setStatus("error");
+          setError(sessionError.message);
+          return;
+        }
+        void hydrateForSession(data.session, initialVersion);
+      })
+      .catch((err: unknown) => {
+        if (!mountedRef.current || authEventReceived || initialVersion !== authVersionRef.current) {
+          return;
+        }
+        setSession(null);
+        setProfile(null);
+        setStatus("error");
+        setError(err instanceof Error ? err.message : "Failed to restore session.");
+      });
+
+    return () => {
+      mountedRef.current = false;
+      listener.subscription.unsubscribe();
+    };
+  }, [hydrateForSession, supabase]);
+
+  const logout = useCallback(async () => {
+    // Invalidate any in-flight session restoration or profile hydration immediately
+    authVersionRef.current += 1;
+
+    // Clear local React auth state immediately on intentional logout so the UI
+    // never presents an authenticated state even if the remote signOut call fails.
+    setSession(null);
+    setProfile(null);
+    setStatus("unauthenticated");
+    setIntendedRoute(null);
+
+    const result = await logoutService();
+    if (result.error) {
+      setError(result.error);
+      return { error: result.error };
+    }
+
+    setError(null);
+    return { error: null };
+  }, [setIntendedRoute]);
+
+  const value = useMemo(
+    () => ({
+      status,
+      session,
+      profile,
+      error,
+      intendedRoute,
+      setIntendedRoute,
+      consumeIntendedRoute,
+      refreshProfile,
+      logout,
+    }),
+    [
+      consumeIntendedRoute,
+      error,
+      intendedRoute,
+      logout,
+      profile,
+      refreshProfile,
+      session,
+      setIntendedRoute,
+      status,
+    ],
+  );
+
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth() { const context = useContext(AuthContext); if (!context) throw new Error("useAuth must be used within AuthProvider"); return context; }
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) throw new Error("useAuth must be used within AuthProvider");
+  return context;
+}

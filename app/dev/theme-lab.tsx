@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
+import { AuthGuard } from "@/components/auth-guard";
 import { ScreenContainer } from "@/components/screen-container";
 import { ThemedView } from "@/components/themed-view";
 import { IconSymbol } from "@/components/ui/icon-symbol";
@@ -55,6 +56,7 @@ export default function ThemeLabScreen() {
   }, []);
 
   return (
+    <AuthGuard>
     <ScreenContainer className="p-5">
       <ScrollView className="flex-1">
         <View className="gap-4 pb-8">
@@ -219,6 +221,7 @@ export default function ThemeLabScreen() {
         </View>
       </ScrollView>
     </ScreenContainer>
+    </AuthGuard>
   );
 }
 
