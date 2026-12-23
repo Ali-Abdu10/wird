@@ -1,9 +1,97 @@
-import { Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Text, View } from "react-native";
 
 import { AppScreen } from "@/components/ui/app-screen";
-import { Card, Pill, SectionHeader } from "@/components/ui/wird-ui";
-import { mockActivity, mockFriends } from "@/features/mock-data";
+import { Card, EmptyState, SecondaryButton, SectionHeader } from "@/components/ui/wird-ui";
+import { useColors } from "@/hooks/use-colors";
+import { useAuth } from "@/lib/auth-provider";
+import { listActivityEvents } from "@/services/supabase/notifications";
+import type { ActivityItem } from "@/types/domain";
 
 export default function ActivityScreen() {
-  return <AppScreen><View className="gap-6"><View><Text className="text-sm font-bold uppercase tracking-[2px] text-primary">Your rhythm</Text><Text className="text-3xl font-bold text-foreground">Activity</Text><Text className="mt-1 text-sm text-muted">A gentle view of your local preview data.</Text></View><Card className="gap-5"><View className="flex-row items-end justify-between"><View><Text className="text-sm text-muted">Personal streak</Text><Text className="text-4xl font-bold text-foreground">12 <Text className="text-base font-medium text-muted">days</Text></Text></View><Pill label="Best 28 days" tone="accent" /></View><View className="flex-row justify-between">{mockActivity.map((item, index) => <View key={`${item.day}-${index}`} className="items-center gap-2"><Text className="text-xs text-muted">{item.day}</Text><View className={`h-8 w-8 items-center justify-center rounded-full ${item.complete ? "bg-primary" : "bg-border"}`}><Text className={`text-xs font-bold ${item.complete ? "text-background" : "text-muted"}`}>{item.date}</Text></View></View>)}</View><Text className="text-xs leading-5 text-muted">This calendar is mock data for design review and does not represent verified backend records.</Text></Card><View><SectionHeader title="Group activity" /><View className="gap-3 rounded-3xl border border-border bg-surface p-5"><View className="flex-row justify-between"><Text className="font-bold text-foreground">Family Wird</Text><Text className="font-bold text-primary">6/8</Text></View><Text className="text-sm text-muted">Most members completed their half Juz today.</Text></View></View><View><SectionHeader title="Friend achievements" />{mockFriends.slice(0, 3).map((friend) => <View key={friend.id} className="mb-3 flex-row items-center gap-3"><View className="h-9 w-9 items-center justify-center rounded-full bg-primary/10"><Text className="text-xs font-bold text-primary">{friend.initials}</Text></View><Text className="flex-1 text-sm text-foreground"><Text className="font-bold">{friend.name}</Text> {friend.activity.toLowerCase()}</Text><Text className="text-xs font-bold text-primary">Today</Text></View>)}</View></View></AppScreen>;
+  const { session } = useAuth();
+  const colors = useColors();
+  const userId = session?.user?.id ?? "";
+  const [events, setEvents] = useState<ActivityItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const result = await listActivityEvents(50);
+    if (result.error) {
+      setError(result.error);
+      setEvents([]);
+    } else {
+      setEvents(result.data ?? []);
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void load();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [load]);
+
+  return (
+    <AppScreen>
+      <View className="gap-6">
+        <View>
+          <Text className="text-sm font-bold uppercase tracking-[2px] text-primary">
+            Your rhythm
+          </Text>
+          <Text className="text-3xl font-bold text-foreground">Activity</Text>
+          <Text className="mt-1 text-sm text-muted">
+            Verified activity across you and your private reading groups.
+          </Text>
+        </View>
+
+        {error ? (
+          <View className="gap-2 rounded-2xl bg-error/10 p-3">
+            <Text className="text-sm text-error">{error}</Text>
+            <SecondaryButton title="Retry" compact onPress={() => void load()} />
+          </View>
+        ) : null}
+
+        {loading ? (
+          <View className="items-center py-8">
+            <ActivityIndicator color={colors.primary} />
+          </View>
+        ) : events.length > 0 ? (
+          <View>
+            <SectionHeader title="Recent events" />
+            <Card className="gap-3">
+              {events.map((event) => (
+                <View
+                  key={event.id}
+                  className="flex-row items-center gap-3 border-b border-border pb-3 last:border-b-0 last:pb-0"
+                >
+                  <View className="h-9 w-9 items-center justify-center rounded-full bg-primary/10">
+                    <Ionicons name="checkmark-circle-outline" size={18} color="#176B5B" />
+                  </View>
+                  <View className="flex-1">
+                    <Text className="text-sm font-bold text-foreground">
+                      {event.userId === userId ? "You" : `Member ${event.userId.slice(0, 8)}`}
+                    </Text>
+                    <Text className="text-xs text-muted">{event.summary}</Text>
+                  </View>
+                  <Text className="text-xs text-muted">{event.createdAt.slice(0, 10)}</Text>
+                </View>
+              ))}
+            </Card>
+          </View>
+        ) : (
+          <EmptyState
+            icon="calendar-outline"
+            title="No activity yet"
+            description="Complete a daily wird in one of your groups to start building your timeline."
+          />
+        )}
+      </View>
+    </AppScreen>
+  );
 }
