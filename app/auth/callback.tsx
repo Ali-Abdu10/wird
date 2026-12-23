@@ -25,6 +25,15 @@ export default function AuthCallbackScreen() {
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [errorType, setErrorType] = useState<"recovery" | "verification" | "generic">("generic");
 
+  const {
+    type: paramType,
+    code: paramCode,
+    access_token: paramAccessToken,
+    refresh_token: paramRefreshToken,
+    error: paramError,
+    error_description: paramErrorDescription,
+  } = params;
+
   useEffect(() => {
     let active = true;
 
@@ -37,7 +46,17 @@ export default function AuthCallbackScreen() {
 
     const complete = async () => {
       const initialUrl = await Linking.getInitialURL();
-      const parsed = parseAuthCallbackParams(params, initialUrl);
+      const parsed = parseAuthCallbackParams(
+        {
+          type: paramType,
+          code: paramCode,
+          access_token: paramAccessToken,
+          refresh_token: paramRefreshToken,
+          error: paramError,
+          error_description: paramErrorDescription,
+        },
+        initialUrl,
+      );
       const isRecovery = parsed.type === "recovery";
       const isVerification =
         parsed.type === "signup" || parsed.type === "email" || parsed.type === "invite";
@@ -112,12 +131,12 @@ export default function AuthCallbackScreen() {
       active = false;
     };
   }, [
-    params.access_token,
-    params.code,
-    params.error,
-    params.error_description,
-    params.refresh_token,
-    params.type,
+    paramAccessToken,
+    paramCode,
+    paramError,
+    paramErrorDescription,
+    paramRefreshToken,
+    paramType,
   ]);
 
   if (state === "error") {

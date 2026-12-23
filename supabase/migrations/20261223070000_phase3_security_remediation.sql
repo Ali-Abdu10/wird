@@ -1,28 +1,32 @@
 -- WIRD Phase 3 Security Remediation Migration
 -- Corrective migration: does NOT modify 20261219203500_profiles_and_auth.sql.
 -- Safe and repeatable (idempotent) where supported by PostgreSQL.
+-- Note: Uses ENABLE ROW LEVEL SECURITY (without FORCE ROW LEVEL SECURITY) so that
+-- handle_new_user() (SECURITY DEFINER, owned by the migration role) can insert
+-- new user profiles even if applied by a non-superuser role without BYPASSRLS,
+-- while anon and authenticated roles remain strictly enforced by RLS and grants.
 
--- 1. Harden username validator with explicit search_path
+-- 1. Harden username validator with pg_catalog-first search_path
 create or replace function public.is_valid_username(value text)
 returns boolean
 language sql
 immutable
-set search_path = public, pg_catalog
+set search_path = pg_catalog, public
 as $$
   select value is not null and value ~ '^[A-Za-z][A-Za-z0-9_]{2,23}$';
 $$;
 
--- 2. Add safe IANA timezone validator
+-- 2. Add safe IANA timezone validator with pg_catalog-first search_path
 create or replace function public.is_valid_timezone(value text)
 returns boolean
 language sql
 stable
-set search_path = public, pg_catalog
+set search_path = pg_catalog, public
 as $$
   select value is not null
     and exists (
       select 1
-      from pg_timezone_names
+      from pg_catalog.pg_timezone_names
       where name = value
     );
 $$;
@@ -32,11 +36,11 @@ create or replace function public.is_valid_avatar_url(value text)
 returns boolean
 language sql
 immutable
-set search_path = public, pg_catalog
+set search_path = pg_catalog, public
 as $$
   select value is null
     or (
-      char_length(value) <= 2048
+      pg_catalog.char_length(value) <= 2048
       and value ~ '^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[^[:space:]<>"''\\]*)?$'
       and value !~* '^https://[^/]*@'
     );
@@ -44,14 +48,14 @@ $$;
 
 -- 4. Ensure case-insensitive unique index on username exists for concurrent registration safety
 create unique index if not exists profiles_username_lower_idx
-  on public.profiles (lower(username));
+  on public.profiles (pg_catalog.lower(username));
 
 -- 5. Add CHECK constraint for avatar_url safety
 do $$
 begin
   if not exists (
     select 1
-    from pg_constraint
+    from pg_catalog.pg_constraint
     where conname = 'profiles_avatar_url_safe'
       and conrelid = 'public.profiles'::regclass
   ) then
@@ -67,14 +71,15 @@ create or replace function public.set_profiles_updated_at()
 returns trigger
 language plpgsql
 security invoker
-set search_path = public, pg_catalog
+set search_path = pg_catalog, public
 as $$
 begin
   if not public.is_valid_username(new.username) then
     raise exception 'invalid username';
   end if;
 
-  if char_length(trim(new.display_name)) < 2 or char_length(trim(new.display_name)) > 80 then
+  if pg_catalog.char_length(pg_catalog.btrim(new.display_name)) < 2
+     or pg_catalog.char_length(pg_catalog.btrim(new.display_name)) > 80 then
     raise exception 'invalid display name';
   end if;
 
@@ -86,28 +91,29 @@ begin
     raise exception 'invalid avatar url';
   end if;
 
-  new.display_name = trim(new.display_name);
-  new.timezone = trim(new.timezone);
-  new.updated_at = now();
+  new.display_name = pg_catalog.btrim(new.display_name);
+  new.timezone = pg_catalog.btrim(new.timezone);
+  new.updated_at = pg_catalog.now();
   new.id = old.id;
   new.created_at = old.created_at;
   return new;
 end;
 $$;
 
--- Also validate timezone on direct INSERTs (e.g., via trigger/service role)
+-- Also validate fields on direct INSERTs (e.g., via trigger/service role)
 create or replace function public.validate_profile_insert()
 returns trigger
 language plpgsql
 security invoker
-set search_path = public, pg_catalog
+set search_path = pg_catalog, public
 as $$
 begin
   if not public.is_valid_username(new.username) then
     raise exception 'invalid username';
   end if;
 
-  if char_length(trim(new.display_name)) < 2 or char_length(trim(new.display_name)) > 80 then
+  if pg_catalog.char_length(pg_catalog.btrim(new.display_name)) < 2
+     or pg_catalog.char_length(pg_catalog.btrim(new.display_name)) > 80 then
     raise exception 'invalid display name';
   end if;
 
@@ -119,8 +125,8 @@ begin
     raise exception 'invalid avatar url';
   end if;
 
-  new.display_name = trim(new.display_name);
-  new.timezone = trim(new.timezone);
+  new.display_name = pg_catalog.btrim(new.display_name);
+  new.timezone = pg_catalog.btrim(new.timezone);
   return new;
 end;
 $$;
@@ -140,18 +146,19 @@ create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
 security definer
-set search_path = public, pg_catalog
+set search_path = pg_catalog, public
 as $$
 declare
-  requested_username text := trim(coalesce(new.raw_user_meta_data ->> 'username', ''));
-  requested_display_name text := trim(coalesce(new.raw_user_meta_data ->> 'display_name', ''));
-  requested_timezone text := trim(coalesce(nullif(new.raw_user_meta_data ->> 'timezone', ''), 'UTC'));
+  requested_username text := pg_catalog.btrim(coalesce(new.raw_user_meta_data ->> 'username', ''));
+  requested_display_name text := pg_catalog.btrim(coalesce(new.raw_user_meta_data ->> 'display_name', ''));
+  requested_timezone text := pg_catalog.btrim(coalesce(nullif(new.raw_user_meta_data ->> 'timezone', ''), 'UTC'));
 begin
   if not public.is_valid_username(requested_username) then
     raise exception 'invalid username';
   end if;
 
-  if char_length(requested_display_name) < 2 or char_length(requested_display_name) > 80 then
+  if pg_catalog.char_length(requested_display_name) < 2
+     or pg_catalog.char_length(requested_display_name) > 80 then
     raise exception 'invalid display name';
   end if;
 
@@ -168,9 +175,11 @@ $$;
 
 revoke all on function public.handle_new_user() from public, anon, authenticated;
 
--- 8. Tighten RLS policies: users can ONLY read and update their own profile
+-- 8. Tighten RLS policies: users can ONLY read and update their own profile.
+-- Intentionally avoid FORCE ROW LEVEL SECURITY so the table owner role executing
+-- handle_new_user() is never blocked even without BYPASSRLS.
 alter table public.profiles enable row level security;
-alter table public.profiles force row level security;
+alter table public.profiles no force row level security;
 
 drop policy if exists "Authenticated users can read profiles" on public.profiles;
 drop policy if exists "Users can read their own profile" on public.profiles;

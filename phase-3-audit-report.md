@@ -1,9 +1,9 @@
 # WIRD — Phase 3 Security Audit & Remediation Report
 
-**Repository:** `Ali-Abdu10/wird`  
-**Branch:** `main`  
-**Base Commit:** `588c591`  
-**Audit Date:** 2026-12-23  
+**Repository:** `Ali-Abdu10/wird`
+**Branch:** `main`
+**Base Commit:** `588c591`
+**Audit Date:** 2026-12-23
 
 ## Executive Summary
 
@@ -19,7 +19,7 @@ All critical local security and authentication remediations have been implemente
 | 2 | Database | Unnecessary `INSERT`, `DELETE`, `TRUNCATE` privileges on `public.profiles` | High | FIXED BUT NOT FULLY VERIFIED | Revoked all privileges from `public, anon, authenticated`; granted only `SELECT` and column-level `UPDATE (display_name, username, timezone)` to `authenticated`. |
 | 3 | Database | Invalid timezone values accepted directly at DB level | Medium | FIXED BUT NOT FULLY VERIFIED | Added `public.is_valid_timezone(text)` checking `pg_timezone_names`, enforced via `BEFORE INSERT` and `BEFORE UPDATE` triggers and `handle_new_user()`. |
 | 4 | Database | Malicious profile image URLs accepted in `avatar_url` | Medium | FIXED BUT NOT FULLY VERIFIED | Added `public.is_valid_avatar_url(text)` (HTTPS only, no credentials/control chars/spaces, max 2048 chars) and `profiles_avatar_url_safe` `CHECK` constraint. |
-| 5 | Database | `SECURITY DEFINER` function `handle_new_user()` lacked `revoke execute` and explicit `pg_catalog` search path | Medium | FIXED BUT NOT FULLY VERIFIED | Updated `search_path = public, pg_catalog` and revoked execute from `public, anon, authenticated`. |
+| 5 | Database | `SECURITY DEFINER` function `handle_new_user()` lacked `revoke execute` and explicit `pg_catalog`-first search path; `FORCE RLS` could block non-`BYPASSRLS` owner | Medium | FIXED BUT NOT FULLY VERIFIED | Updated all functions to `set search_path = pg_catalog, public` with qualified `pg_catalog.*` references, revoked execute from `public, anon, authenticated`, and set `no force row level security` so signup triggers work portably while `anon`/`authenticated` remain enforced by RLS. |
 | 6 | Auth | Unauthenticated users could access Quran, Notifications, Add Friends, Group Details, and Color Lab routes | High | FIXED AND VERIFIED (code) | Added reusable `components/auth-guard.tsx` wrapping all 5 routes, handling loading state and preserving intended route. |
 | 7 | Auth | Password recovery deep link redirected to `/(auth)/reset` without establishing a recovery session | High | FIXED AND VERIFIED (code) | Updated `app/auth/callback.tsx` to exchange PKCE `code` or `setSession` before navigating to `/(auth)/reset`, and added expired-link fallback in `app/(auth)/reset.tsx`. |
 | 8 | Auth | Email verification callback lacked full PKCE/query/hash/error handling | Medium | FIXED AND VERIFIED (code) | Added `parseAuthCallbackParams` in `config/deep-links.ts` and error UI in `app/auth/callback.tsx`. |
