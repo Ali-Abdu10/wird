@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, Modal, Pressable, Text, TextInput, View } from "react-native";
 
 import quranData from "@/assets/quran/quran.json";
@@ -25,6 +25,7 @@ export default function QuranReaderScreen() {
   const [query, setQuery] = useState("");
   const [bookmarked, setBookmarked] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const listRef = useRef<FlatList<QuranAyah>>(null);
 
   const surah = dataset.surahs[surahNumber - 1];
   const filteredSurahs = useMemo(() => {
@@ -92,6 +93,13 @@ export default function QuranReaderScreen() {
     if (next !== surahNumber) void savePosition(next, 1);
   };
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      listRef.current?.scrollToIndex({ index: Math.max(0, ayahNumber - 1), animated: false, viewPosition: 0.15 });
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [surahNumber, ayahNumber]);
+
   const bismillah = surah.ayahs[0]?.bismillah;
   const listHeader = (
     <View className="gap-4 px-5 pb-5 pt-4">
@@ -154,6 +162,7 @@ export default function QuranReaderScreen() {
           {feedback ? <Text className="rounded-xl bg-primary/10 px-3 py-2 text-xs font-semibold text-primary">{feedback}</Text> : null}
 
           <FlatList
+            ref={listRef}
             key={surah.number}
             className="flex-1"
             data={surah.ayahs}
@@ -163,6 +172,9 @@ export default function QuranReaderScreen() {
             showsVerticalScrollIndicator={false}
             initialNumToRender={18}
             windowSize={7}
+            onScrollToIndexFailed={({ index }) => {
+              setTimeout(() => listRef.current?.scrollToIndex({ index, animated: false, viewPosition: 0.15 }), 150);
+            }}
             renderItem={({ item }) => {
               const active = item.number === ayahNumber;
               return (
