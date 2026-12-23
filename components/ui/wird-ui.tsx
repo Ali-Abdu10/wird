@@ -1,97 +1,464 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Link } from "expo-router";
-import { Pressable, Text, TextInput, View, type TextInputProps, type ViewStyle } from "react-native";
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+  type TextInputProps,
+  type ViewStyle,
+} from "react-native";
 
 import { useColors } from "@/hooks/use-colors";
 
 type IconName = keyof typeof Ionicons.glyphMap;
+type CardVariant = "default" | "elevated" | "hero";
 
-export function ScreenHeader({ eyebrow, title, subtitle, action, onAction }: { eyebrow?: string; title: string; subtitle?: string; action?: IconName; onAction?: () => void }) {
+export function ScreenHeader({
+  eyebrow,
+  title,
+  subtitle,
+  action,
+  onAction,
+}: {
+  eyebrow?: string;
+  title: string;
+  subtitle?: string;
+  action?: IconName;
+  onAction?: () => void;
+}) {
   return (
     <View className="mb-6 flex-row items-start justify-between gap-4">
-      <View className="flex-1 gap-1">
-        {eyebrow ? <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">{eyebrow}</Text> : null}
-        <Text className="text-3xl font-bold leading-tight text-foreground">{title}</Text>
-        {subtitle ? <Text className="text-sm leading-5 text-muted">{subtitle}</Text> : null}
+      <View className="flex-1 gap-1.5">
+        {eyebrow ? (
+          <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
+            {eyebrow}
+          </Text>
+        ) : null}
+        <Text className="text-3xl font-bold leading-tight text-foreground">
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text className="text-sm leading-6 text-muted">{subtitle}</Text>
+        ) : null}
       </View>
-      {action && onAction ? <IconButton icon={action} onPress={onAction} accessibilityLabel={action} /> : null}
+      {action && onAction ? (
+        <IconButton icon={action} onPress={onAction} accessibilityLabel={action} />
+      ) : null}
     </View>
   );
 }
 
-export function IconButton({ icon, onPress, accessibilityLabel, filled = false }: { icon: IconName; onPress?: () => void; accessibilityLabel: string; filled?: boolean }) {
+export function IconButton({
+  icon,
+  onPress,
+  accessibilityLabel,
+  filled = false,
+  disabled = false,
+}: {
+  icon: IconName;
+  onPress?: () => void;
+  accessibilityLabel: string;
+  filled?: boolean;
+  disabled?: boolean;
+}) {
   const colors = useColors();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} style={({ pressed }) => [{ width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", backgroundColor: filled ? colors.primary : colors.surface, borderWidth: filled ? 0 : 1, borderColor: colors.border, opacity: pressed ? 0.72 : 1 }]}>
-      <Ionicons name={icon} size={21} color={filled ? colors.background : colors.foreground} />
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        {
+          width: 46,
+          height: 46,
+          borderRadius: 23,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: filled ? colors.primary : colors.surface,
+          borderWidth: filled ? 0 : 1,
+          borderColor: colors.border,
+          opacity: disabled ? 0.45 : pressed ? 0.72 : 1,
+        },
+      ]}
+    >
+      <Ionicons
+        name={icon}
+        size={21}
+        color={filled ? colors.background : colors.foreground}
+      />
     </Pressable>
   );
 }
 
-export function PrimaryButton({ title, onPress, icon, compact = false }: { title: string; onPress?: () => void; icon?: IconName; compact?: boolean }) {
+export function PrimaryButton({
+  title,
+  onPress,
+  icon,
+  compact = false,
+  disabled = false,
+  loading = false,
+}: {
+  title: string;
+  onPress?: () => void;
+  icon?: IconName;
+  compact?: boolean;
+  disabled?: boolean;
+  loading?: boolean;
+}) {
   const colors = useColors();
+  const isDisabled = disabled || loading;
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [{ minHeight: compact ? 42 : 52, borderRadius: compact ? 14 : 18, paddingHorizontal: compact ? 14 : 18, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary, opacity: pressed ? 0.78 : 1 }]}>
-      {icon ? <Ionicons name={icon} size={18} color={colors.background} /> : null}
-      <Text className="font-bold text-background">{title}</Text>
+    <Pressable
+      accessibilityRole="button"
+      disabled={isDisabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        {
+          minHeight: compact ? 44 : 52,
+          borderRadius: compact ? 14 : 18,
+          paddingHorizontal: compact ? 16 : 20,
+          flexDirection: "row",
+          gap: 8,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: colors.primary,
+          opacity: isDisabled ? 0.5 : pressed ? 0.82 : 1,
+        },
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator size="small" color={colors.background} />
+      ) : icon ? (
+        <Ionicons name={icon} size={18} color={colors.background} />
+      ) : null}
+      <Text className="text-[15px] font-bold text-background">{title}</Text>
     </Pressable>
   );
 }
 
-export function SecondaryButton({ title, onPress, compact = false }: { title: string; onPress?: () => void; compact?: boolean }) {
+export function SecondaryButton({
+  title,
+  onPress,
+  compact = false,
+  disabled = false,
+  loading = false,
+}: {
+  title: string;
+  onPress?: () => void;
+  compact?: boolean;
+  disabled?: boolean;
+  loading?: boolean;
+}) {
   const colors = useColors();
+  const isDisabled = disabled || loading;
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [{ minHeight: compact ? 42 : 52, borderRadius: compact ? 14 : 18, paddingHorizontal: compact ? 14 : 18, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, opacity: pressed ? 0.78 : 1 }]}>
-      <Text className="font-bold text-foreground">{title}</Text>
+    <Pressable
+      accessibilityRole="button"
+      disabled={isDisabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        {
+          minHeight: compact ? 44 : 52,
+          borderRadius: compact ? 14 : 18,
+          paddingHorizontal: compact ? 16 : 20,
+          flexDirection: "row",
+          gap: 8,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: colors.surface,
+          borderWidth: 1,
+          borderColor: colors.border,
+          opacity: isDisabled ? 0.5 : pressed ? 0.78 : 1,
+        },
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator size="small" color={colors.foreground} />
+      ) : null}
+      <Text className="text-[15px] font-bold text-foreground">{title}</Text>
     </Pressable>
   );
 }
 
-export function Card({ children, style, className = "" }: { children: React.ReactNode; style?: ViewStyle; className?: string }) {
-  return <View style={style} className={`rounded-3xl border border-border bg-surface p-5 ${className}`}>{children}</View>;
+export function Card({
+  children,
+  style,
+  className = "",
+  variant = "default",
+}: {
+  children: React.ReactNode;
+  style?: ViewStyle;
+  className?: string;
+  variant?: CardVariant;
+}) {
+  const colors = useColors();
+  const elevationStyle: ViewStyle =
+    variant === "elevated" || variant === "hero"
+      ? Platform.select({
+          ios: {
+            shadowColor: "#131A18",
+            shadowOffset: { width: 0, height: variant === "hero" ? 8 : 4 },
+            shadowOpacity: variant === "hero" ? 0.08 : 0.05,
+            shadowRadius: variant === "hero" ? 20 : 12,
+          },
+          android: {
+            elevation: variant === "hero" ? 4 : 2,
+          },
+          default: {},
+        }) ?? {}
+      : {};
+
+  const variantStyle: ViewStyle =
+    variant === "hero"
+      ? {
+          borderColor: `${colors.primary}38`,
+          borderWidth: 1.25,
+          backgroundColor: colors.surface,
+        }
+      : {
+          borderColor: colors.border,
+          borderWidth: 1,
+          backgroundColor: colors.surface,
+        };
+
+  return (
+    <View
+      style={[variantStyle, elevationStyle, style]}
+      className={`rounded-3xl p-5 ${className}`}
+    >
+      {children}
+    </View>
+  );
 }
 
-export function SectionHeader({ title, action, href }: { title: string; action?: string; href?: string }) {
+export function SectionHeader({
+  title,
+  action,
+  href,
+}: {
+  title: string;
+  action?: string;
+  href?: string;
+}) {
   return (
     <View className="mb-3 flex-row items-center justify-between">
       <Text className="text-lg font-bold text-foreground">{title}</Text>
-      {action && href ? <Link href={href as never} className="text-sm font-bold text-primary">{action}</Link> : null}
+      {action && href ? (
+        <Link href={href as never} className="text-sm font-bold text-primary">
+          {action}
+        </Link>
+      ) : null}
     </View>
   );
 }
 
-export function Avatar({ initials, color, size = 48, online = false }: { initials: string; color: string; size?: number; online?: boolean }) {
+export function Avatar({
+  initials,
+  color,
+  size = 48,
+  online = false,
+}: {
+  initials: string;
+  color: string;
+  size?: number;
+  online?: boolean;
+}) {
+  const colors = useColors();
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: "center", justifyContent: "center" }}>
-      <Text style={{ fontSize: size * 0.28 }} className="font-bold text-white">{initials}</Text>
-      {online ? <View style={{ position: "absolute", right: 0, bottom: 1, width: size * 0.25, height: size * 0.25, borderRadius: size, backgroundColor: "#4CAF72", borderWidth: 2, borderColor: "#fff" }} /> : null}
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: color,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <Text style={{ fontSize: size * 0.28 }} className="font-bold text-white">
+        {initials}
+      </Text>
+      {online ? (
+        <View
+          style={{
+            position: "absolute",
+            right: 0,
+            bottom: 1,
+            width: size * 0.25,
+            height: size * 0.25,
+            borderRadius: size,
+            backgroundColor: colors.success,
+            borderWidth: 2,
+            borderColor: colors.surface,
+          }}
+        />
+      ) : null}
     </View>
   );
 }
 
-export function ProgressBar({ value, color }: { value: number; color?: string }) {
+export function ProgressBar({
+  value,
+  color,
+  height = 8,
+}: {
+  value: number;
+  color?: string;
+  height?: number;
+}) {
   const colors = useColors();
-  return <View className="h-2 overflow-hidden rounded-full bg-border"><View style={{ width: `${Math.max(0, Math.min(100, value))}%`, backgroundColor: color ?? colors.primary }} className="h-full rounded-full" /></View>;
+  const clamped = Math.max(0, Math.min(100, value));
+  return (
+    <View
+      style={{ height, backgroundColor: colors.surfaceMuted }}
+      className="overflow-hidden rounded-full"
+    >
+      <View
+        style={{
+          width: `${clamped}%`,
+          backgroundColor: color ?? colors.primary,
+        }}
+        className="h-full rounded-full"
+      />
+    </View>
+  );
 }
 
-export function Pill({ label, tone = "neutral" }: { label: string; tone?: "neutral" | "success" | "accent" }) {
+export function Pill({
+  label,
+  tone = "neutral",
+}: {
+  label: string;
+  tone?: "neutral" | "success" | "accent" | "primary";
+}) {
   const colors = useColors();
-  const background = tone === "success" ? `${colors.success}22` : tone === "accent" ? `${colors.warning}22` : colors.background;
-  const foreground = tone === "success" ? colors.success : tone === "accent" ? colors.warning : colors.muted;
-  return <View style={{ backgroundColor: background }} className="self-start rounded-full px-3 py-1"><Text style={{ color: foreground }} className="text-xs font-bold">{label}</Text></View>;
+  const background =
+    tone === "success"
+      ? `${colors.success}1F`
+      : tone === "accent"
+        ? `${colors.accent}24`
+        : tone === "primary"
+          ? `${colors.primary}1A`
+          : colors.surfaceMuted;
+  const foreground =
+    tone === "success"
+      ? colors.success
+      : tone === "accent"
+        ? colors.accent
+        : tone === "primary"
+          ? colors.primary
+          : colors.muted;
+  return (
+    <View
+      style={{ backgroundColor: background }}
+      className="self-start rounded-full px-3 py-1"
+    >
+      <Text style={{ color: foreground }} className="text-xs font-bold">
+        {label}
+      </Text>
+    </View>
+  );
 }
 
-export function SearchField({ value, onChangeText, placeholder }: Pick<TextInputProps, "value" | "onChangeText" | "placeholder">) {
+export function SearchField({
+  value,
+  onChangeText,
+  placeholder,
+}: Pick<TextInputProps, "value" | "onChangeText" | "placeholder">) {
   const colors = useColors();
-  return <View className="mb-5 flex-row items-center gap-3 rounded-2xl border border-border bg-surface px-4"><Ionicons name="search" size={19} color={colors.muted} /><TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={colors.muted} className="min-h-[50px] flex-1 text-base text-foreground" /></View>;
+  return (
+    <View className="mb-5 flex-row items-center gap-3 rounded-2xl border border-border bg-surface px-4">
+      <Ionicons name="search" size={19} color={colors.muted} />
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={colors.muted}
+        className="min-h-[50px] flex-1 text-base text-foreground"
+      />
+    </View>
+  );
 }
 
-export function EmptyState({ icon = "leaf-outline", title, description }: { icon?: IconName; title: string; description: string }) {
+export function EmptyState({
+  icon = "leaf-outline",
+  title,
+  description,
+  actionLabel,
+  onAction,
+}: {
+  icon?: IconName;
+  title: string;
+  description: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
   const colors = useColors();
-  return <View className="items-center gap-3 rounded-3xl border border-dashed border-border bg-surface px-6 py-10"><Ionicons name={icon} size={34} color={colors.primary} /><Text className="text-lg font-bold text-foreground">{title}</Text><Text className="max-w-xs text-center text-sm leading-5 text-muted">{description}</Text></View>;
+  return (
+    <View className="items-center gap-3 rounded-3xl border border-dashed border-border bg-surface px-6 py-10">
+      <View
+        style={{ backgroundColor: `${colors.primary}14` }}
+        className="h-14 w-14 items-center justify-center rounded-2xl"
+      >
+        <Ionicons name={icon} size={28} color={colors.primary} />
+      </View>
+      <Text className="text-lg font-bold text-foreground">{title}</Text>
+      <Text className="max-w-xs text-center text-sm leading-6 text-muted">
+        {description}
+      </Text>
+      {actionLabel && onAction ? (
+        <View className="mt-1">
+          <PrimaryButton title={actionLabel} onPress={onAction} compact />
+        </View>
+      ) : null}
+    </View>
+  );
 }
 
-export function InputField({ label, ...props }: TextInputProps & { label: string }) {
+export function InputField({
+  label,
+  ...props
+}: TextInputProps & { label: string }) {
   const colors = useColors();
-  return <View className="gap-2"><Text className="text-sm font-bold text-foreground">{label}</Text><TextInput {...props} placeholderTextColor={colors.muted} className="min-h-[52px] rounded-2xl border border-border bg-surface px-4 text-base text-foreground" /></View>;
+  return (
+    <View className="gap-2">
+      <Text className="text-sm font-bold text-foreground">{label}</Text>
+      <TextInput
+        {...props}
+        placeholderTextColor={colors.muted}
+        className="min-h-[52px] rounded-2xl border border-border bg-surface px-4 text-base text-foreground"
+      />
+    </View>
+  );
+}
+
+export function Skeleton({
+  height = 16,
+  width = "100%",
+  borderRadius = 12,
+  style,
+}: {
+  height?: number;
+  width?: ViewStyle["width"];
+  borderRadius?: number;
+  style?: ViewStyle;
+}) {
+  const colors = useColors();
+  return (
+    <View
+      style={[
+        {
+          height,
+          width,
+          borderRadius,
+          backgroundColor: colors.surfaceMuted,
+        },
+        style,
+      ]}
+    />
+  );
 }
