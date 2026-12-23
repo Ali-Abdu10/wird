@@ -1,14 +1,11 @@
 # Quran Assets
 
-This directory is reserved for the verified, unmodified Tanzil Quran text asset used by the offline Quran reader.
+This directory contains the offline Quran dataset used by the reader.
 
-Before adding the Quran text:
-- Download the selected Hafs/Uthmani edition directly from Tanzil.
-- Verify the edition, verse numbering, file integrity, and redistribution terms.
-- Preserve the Quran text exactly as supplied; do not edit, normalize, or regenerate its content.
-- Add the applicable Tanzil license and source attribution alongside the data file.
+- `quran-uthmani.xml` — original Tanzil Uthmani v1.1 source; keep it unchanged.
+- `quran.json` — generated application data, preserving each source ayah's exact text.
+- `LICENSE.md` and `SOURCE.md` — attribution and source details.
 
-No Quran text has been added yet. The application should not treat this directory as containing a usable Quran dataset until the asset has been reviewed and validated.
+Run `pnpm validate:quran` to verify the source checksum and compare every bundled ayah against the original XML. Do not apply NFC/NFD normalization or otherwise alter Quran text.
 
-Official source: https://tanzil.net/download/
-License: https://tanzil.net/docs/Text_License
+The XML is the canonical source; regenerate the JSON only through a reviewed conversion process.
