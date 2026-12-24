@@ -105,7 +105,7 @@ export default function AddFriendsScreen() {
       currentStatus === "pending" ||
       currentStatus === "accepted" ||
       currentStatus === "blocked" ||
-      (currentStatus === "rejected" && !relationship.canRetry)
+      (currentStatus === "rejected" && !relationship?.canRetry)
     ) return;
     setBusyId(target.id);
     setError(null);
@@ -203,7 +203,7 @@ export default function AddFriendsScreen() {
                   status === "pending" ||
                   status === "accepted" ||
                   status === "blocked" ||
-                  (status === "rejected" && !relationship.canRetry);
+                  (status === "rejected" && !relationship?.canRetry);
                 const actionTitle = status === "accepted"
                   ? isAr ? "صديق" : "Friends"
                   : status === "pending"
@@ -211,7 +211,7 @@ export default function AddFriendsScreen() {
                     : status === "blocked"
                       ? isAr ? "غير متاح" : "Unavailable"
                       : status === "rejected"
-                        ? relationship.canRetry
+                        ? relationship?.canRetry
                           ? isAr ? "إعادة الإرسال" : "Resend"
                           : isAr ? "مرفوض" : "Declined"
                         : isAr ? "إضافة" : "Add";
