@@ -18,10 +18,11 @@ import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/lib/auth-provider";
 import { useLocalization } from "@/lib/localization-provider";
 import {
+  listFriendships,
   searchUsersByUsername,
   sendFriendRequest,
 } from "@/services/supabase/social";
-import type { PublicUserSummary } from "@/types/domain";
+import type { FriendshipStatus, PublicUserSummary } from "@/types/domain";
 
 export default function AddFriendsScreen() {
   const { session } = useAuth();
@@ -32,11 +33,28 @@ export default function AddFriendsScreen() {
 
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PublicUserSummary[]>([]);
-  const [sentIds, setSentIds] = useState<string[]>([]);
+  const [relationshipStatus, setRelationshipStatus] = useState<Record<string, FriendshipStatus>>({});
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!userId) return;
+    void listFriendships(userId).then((response) => {
+      if (!active || response.error) return;
+      const next: Record<string, FriendshipStatus> = {};
+      for (const friendship of response.data ?? []) {
+        const peerId = friendship.requesterId === userId
+          ? friendship.addresseeId
+          : friendship.requesterId;
+        next[peerId] = friendship.status;
+      }
+      setRelationshipStatus(next);
+    });
+    return () => { active = false; };
+  }, [userId]);
 
   useEffect(() => {
     let active = true;
@@ -75,7 +93,7 @@ export default function AddFriendsScreen() {
   }, [query]);
 
   const send = async (target: PublicUserSummary) => {
-    if (!userId || sentIds.includes(target.id)) return;
+    if (!userId || relationshipStatus[target.id]) return;
     setBusyId(target.id);
     setError(null);
     setFeedback(null);
@@ -85,7 +103,7 @@ export default function AddFriendsScreen() {
       setError(response.error);
       return;
     }
-    setSentIds((prev) => [...prev, target.id]);
+    setRelationshipStatus((prev) => ({ ...prev, [target.id]: "pending" }));
     setFeedback(
       isAr
         ? `تم إرسال طلب صداقة إلى @${target.username}.`
@@ -163,7 +181,15 @@ export default function AddFriendsScreen() {
               {results.map((user) => {
                 const initials =
                   user.displayName.slice(0, 2).toUpperCase() || "U";
-                const isSent = sentIds.includes(user.id);
+                const status = relationshipStatus[user.id];
+                const isUnavailable = status === "pending" || status === "accepted" || status === "blocked";
+                const actionTitle = status === "accepted"
+                  ? isAr ? "صديق" : "Friends"
+                  : status === "pending"
+                    ? isAr ? "طلب معلّق" : "Pending"
+                    : status === "blocked"
+                      ? isAr ? "غير متاح" : "Unavailable"
+                      : isAr ? "إضافة" : "Add";
                 return (
                   <Card key={user.id} className="p-4">
                     <View className="flex-row items-center gap-3">
@@ -182,17 +208,11 @@ export default function AddFriendsScreen() {
                       </View>
                       <PrimaryButton
                         title={
-                          isSent
-                            ? isAr
-                              ? "تم الإرسال"
-                              : "Sent"
-                            : isAr
-                              ? "إضافة"
-                              : "Add"
+                          actionTitle
                         }
                         compact
                         loading={busyId === user.id}
-                        disabled={isSent}
+                        disabled={isUnavailable}
                         onPress={() => void send(user)}
                       />
                     </View>
