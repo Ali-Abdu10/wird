@@ -33,7 +33,9 @@ export default function AddFriendsScreen() {
 
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PublicUserSummary[]>([]);
-  const [relationshipStatus, setRelationshipStatus] = useState<Record<string, FriendshipStatus>>({});
+  const [relationshipStatus, setRelationshipStatus] = useState<
+    Record<string, { status: FriendshipStatus; canRetry: boolean }>
+  >({});
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -44,12 +46,15 @@ export default function AddFriendsScreen() {
     if (!userId) return;
     void listFriendships(userId).then((response) => {
       if (!active || response.error) return;
-      const next: Record<string, FriendshipStatus> = {};
+      const next: Record<string, { status: FriendshipStatus; canRetry: boolean }> = {};
       for (const friendship of response.data ?? []) {
         const peerId = friendship.requesterId === userId
           ? friendship.addresseeId
           : friendship.requesterId;
-        next[peerId] = friendship.status;
+        next[peerId] = {
+          status: friendship.status,
+          canRetry: friendship.status === "rejected" && friendship.requesterId === userId,
+        };
       }
       setRelationshipStatus(next);
     });
@@ -93,8 +98,15 @@ export default function AddFriendsScreen() {
   }, [query]);
 
   const send = async (target: PublicUserSummary) => {
-    const currentStatus = relationshipStatus[target.id];
-    if (!userId || currentStatus === "pending" || currentStatus === "accepted" || currentStatus === "blocked") return;
+    const relationship = relationshipStatus[target.id];
+    const currentStatus = relationship?.status;
+    if (
+      !userId ||
+      currentStatus === "pending" ||
+      currentStatus === "accepted" ||
+      currentStatus === "blocked" ||
+      (currentStatus === "rejected" && !relationship.canRetry)
+    ) return;
     setBusyId(target.id);
     setError(null);
     setFeedback(null);
@@ -104,7 +116,10 @@ export default function AddFriendsScreen() {
       setError(response.error);
       return;
     }
-    setRelationshipStatus((prev) => ({ ...prev, [target.id]: "pending" }));
+    setRelationshipStatus((prev) => ({
+      ...prev,
+      [target.id]: { status: "pending", canRetry: false },
+    }));
     setFeedback(
       isAr
         ? `تم إرسال طلب صداقة إلى @${target.username}.`
@@ -182,15 +197,24 @@ export default function AddFriendsScreen() {
               {results.map((user) => {
                 const initials =
                   user.displayName.slice(0, 2).toUpperCase() || "U";
-                const status = relationshipStatus[user.id];
-                const isUnavailable = status === "pending" || status === "accepted" || status === "blocked";
+                const relationship = relationshipStatus[user.id];
+                const status = relationship?.status;
+                const isUnavailable =
+                  status === "pending" ||
+                  status === "accepted" ||
+                  status === "blocked" ||
+                  (status === "rejected" && !relationship.canRetry);
                 const actionTitle = status === "accepted"
                   ? isAr ? "صديق" : "Friends"
                   : status === "pending"
                     ? isAr ? "طلب معلّق" : "Pending"
                     : status === "blocked"
                       ? isAr ? "غير متاح" : "Unavailable"
-                      : isAr ? "إضافة" : "Add";
+                      : status === "rejected"
+                        ? relationship.canRetry
+                          ? isAr ? "إعادة الإرسال" : "Resend"
+                          : isAr ? "مرفوض" : "Declined"
+                        : isAr ? "إضافة" : "Add";
                 return (
                   <Card key={user.id} className="p-4">
                     <View className="flex-row items-center gap-3">
