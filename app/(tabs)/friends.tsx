@@ -22,8 +22,12 @@ import { useLocalization } from "@/lib/localization-provider";
 import { cancelFriendRequest, listFriendships, removeFriend, respondToFriendRequest } from "@/services/supabase/social";
 import type { Friendship } from "@/types/domain";
 
-function shortInitials(id: string) {
-  return id.replace(/[^a-zA-Z0-9]/g, "").slice(0, 2).toUpperCase() || "FR";
+function shortInitials(id: string, displayName?: string | null) {
+  const parts = (displayName ?? "").trim().split(/\\s+/).filter(Boolean);
+  const initials = parts.length > 1
+    ? parts.slice(0, 2).map((part) => Array.from(part)[0] ?? "").join("")
+    : Array.from(parts[0] ?? "").slice(0, 2).join("");
+  return initials.toUpperCase() || id.replace(/[^a-zA-Z0-9]/g, "").slice(0, 2).toUpperCase() || "FR";
 }
 
 export default function FriendsScreen() {
@@ -208,7 +212,7 @@ export default function FriendsScreen() {
                     >
                       <View className="flex-row items-center gap-3">
                         <Avatar
-                          initials={shortInitials(request.requesterId)}
+                          initials={shortInitials(request.requesterId, request.peer?.displayName)}
                           color={colors.primary}
                           size={44}
                           imageUrl={request.peer?.avatarUrl}
@@ -272,9 +276,10 @@ export default function FriendsScreen() {
                       className="flex-row items-center gap-3"
                     >
                       <Avatar
-                        initials={shortInitials(request.addresseeId)}
+                        initials={shortInitials(request.addresseeId, request.peer?.displayName)}
                         color={colors.accent}
                         size={40}
+                        imageUrl={request.peer?.avatarUrl}
                       />
                       <View className="flex-1">
                         <Text className="font-bold text-foreground">
@@ -315,7 +320,7 @@ export default function FriendsScreen() {
                     <Card key={friend.id} className="mb-3 p-4">
                       <View className="flex-row items-center gap-3">
                         <Avatar
-                          initials={shortInitials(peerId)}
+                          initials={shortInitials(peerId, friend.peer?.displayName)}
                           color={colors.primary}
                           size={46}
                           imageUrl={friend.peer?.avatarUrl}
