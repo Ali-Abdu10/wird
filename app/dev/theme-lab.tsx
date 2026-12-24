@@ -1,13 +1,23 @@
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { AuthGuard } from "@/components/auth-guard";
 import { ScreenContainer } from "@/components/screen-container";
 import { ThemedView } from "@/components/themed-view";
-import { IconSymbol } from "@/components/ui/icon-symbol";
+import {
+  Card,
+  Pill,
+  PrimaryButton,
+  ProgressBar,
+  SecondaryButton,
+  Skeleton,
+} from "@/components/ui/wird-ui";
 import { SchemeColors, type ColorScheme } from "@/constants/theme";
 import { useColors } from "@/hooks/use-colors";
 import { useThemeContext } from "@/lib/theme-provider";
+
+const logoMark = require("@/assets/images/wird-logo-mark.png");
+const logoHorizontal = require("@/assets/images/wird-logo-horizontal.png");
 
 type PaletteName = keyof typeof SchemeColors.light;
 
@@ -17,10 +27,13 @@ function ColorSwatch({ name, value }: { name: PaletteName; value: string }) {
   return (
     <View className="flex-row items-center justify-between rounded-xl border border-border px-3 py-2">
       <View className="flex-row items-center gap-3">
-        <View className="h-6 w-6 rounded-full border border-border" style={{ backgroundColor: value }} />
+        <View
+          className="h-6 w-6 rounded-full border border-border"
+          style={{ backgroundColor: value }}
+        />
         <Text className="text-sm font-semibold text-foreground">{name}</Text>
       </View>
-      <Text className="text-xs font-mono text-muted">{value}</Text>
+      <Text className="font-mono text-xs text-muted">{value}</Text>
     </View>
   );
 }
@@ -57,170 +70,162 @@ export default function ThemeLabScreen() {
 
   return (
     <AuthGuard>
-    <ScreenContainer className="p-5">
-      <ScrollView className="flex-1">
-        <View className="gap-4 pb-8">
-          <View className="flex-row gap-2">
-            {(["light", "dark"] as ColorScheme[]).map((scheme) => (
-              <Pressable
-                key={scheme}
-                style={[
-                  styles.schemeToggle,
-                  {
-                    backgroundColor:
-                      colorScheme === scheme
-                        ? tileStyles[scheme].activeBackground
-                        : tileStyles[scheme].background,
-                    borderColor:
-                      colorScheme === scheme
-                        ? tileStyles[scheme].activeBackground
-                        : tileStyles[scheme].border,
-                  },
-                ]}
-                onPress={() => {
-                  setColorScheme(scheme);
-                  setLastAction(`Applied ${scheme} globally`);
-                }}
-              >
-                <Text
-                  style={[
-                    styles.schemeToggleTitle,
-                    {
-                      color:
-                        colorScheme === scheme
-                          ? tileStyles[scheme].activeText
-                          : tileStyles[scheme].text,
-                    },
-                  ]}
-                >
-                  {scheme === "light" ? "Light preview" : "Dark preview"}
+      <ScreenContainer className="p-5">
+        <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+          <View className="gap-5 pb-10">
+            {/* Brand Header */}
+            <Card variant="hero" className="items-center gap-4">
+              <Image
+                source={logoMark}
+                className="h-16 w-16"
+                resizeMode="contain"
+                accessibilityLabel="WIRD Dawn Crescent Mark"
+              />
+              <View className="items-center gap-1">
+                <Text className="text-xl font-bold text-foreground">
+                  WIRD Design System Lab
                 </Text>
-                <Text
-                  style={[
-                    styles.schemeToggleSubtitle,
-                    {
-                      color:
-                        colorScheme === scheme
-                          ? tileStyles[scheme].activeText
-                          : tileStyles[scheme].subText,
-                    },
-                  ]}
-                >
-                  Global theme (NativeWind + useColors)
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-
-          <ThemedView className="rounded-2xl border border-border p-4">
-            <Text className="text-lg font-bold text-foreground">
-              Tailwind tokens
-            </Text>
-            <Text className="mt-1 text-sm text-muted">
-              Buttons and badges driven by global {colorScheme} palette
-            </Text>
-
-            <View className="mt-4 flex-row flex-wrap gap-2">
-              <TouchableOpacity
-                className="rounded-full px-4 py-2"
-                style={{ backgroundColor: SchemeColors[colorScheme].primary }}
-                onPress={() => {
-                  setPressCount((count) => count + 1);
-                  setLastAction("Pressed Primary token");
-                }}
-              >
-                <Text className="text-sm font-semibold text-background">Primary</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                className="rounded-full px-4 py-2 border border-border"
-                style={{ backgroundColor: SchemeColors[colorScheme].surface }}
-                onPress={() => {
-                  setPressCount((count) => count + 1);
-                  setLastAction("Pressed Surface token");
-                }}
-              >
-                <Text className="text-sm font-semibold text-foreground">
-                  Surface
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                className="rounded-full px-4 py-2"
-                style={{ backgroundColor: SchemeColors[colorScheme].success }}
-                onPress={() => {
-                  setPressCount((count) => count + 1);
-                  setLastAction("Pressed Success token");
-                }}
-              >
-                <Text className="text-sm font-semibold text-background">
-                  Success
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                className="rounded-full px-4 py-2"
-                style={{ backgroundColor: SchemeColors[colorScheme].warning }}
-                onPress={() => {
-                  setPressCount((count) => count + 1);
-                  setLastAction("Pressed Warning token");
-                }}
-              >
-                <Text className="text-sm font-semibold text-background">
-                  Warning
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                className="rounded-full px-4 py-2"
-                style={{ backgroundColor: SchemeColors[colorScheme].error }}
-                onPress={() => {
-                  setPressCount((count) => count + 1);
-                  setLastAction("Pressed Error token");
-                }}
-              >
-                <Text className="text-sm font-semibold text-background">
-                  Error
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            <View className="mt-4 rounded-xl bg-background p-4 border border-border">
-              <Text className="text-base font-semibold text-foreground">
-                useColors()
-              </Text>
-              <Text className="mt-1 text-sm text-muted">
-                Background: {colors.background} • Text: {colors.text} • Tint: {colors.tint}
-              </Text>
-              <Text className="text-xs text-muted">
-                (Pressable uses style; Tailwind on Pressable is disabled via remap)
-              </Text>
-              <View className="mt-3 gap-2">
-                <View className="flex-row items-center gap-2">
-                  <IconSymbol name="house.fill" color={colors.tint} size={20} />
-                  <Text className="text-sm text-foreground">
-                    Press count: {pressCount}
-                  </Text>
-                </View>
-                <Text className="text-sm text-muted">
-                  Last action: {lastAction}
+                <Text className="text-xs text-muted">
+                  Dawn Crescent Brand Tokens · {colorScheme} mode
                 </Text>
               </View>
-            </View>
-          </ThemedView>
+              <View className="w-full overflow-hidden rounded-2xl bg-[#FAF9F6] py-2">
+                <Image
+                  source={logoHorizontal}
+                  className="h-12 w-full"
+                  resizeMode="contain"
+                  accessibilityLabel="WIRD Horizontal Logo"
+                />
+              </View>
+            </Card>
 
-          <ThemedView className="rounded-2xl border border-border p-4">
-            <Text className="text-lg font-bold text-foreground">
-              Palette values
-            </Text>
-            <Text className="mt-1 text-sm text-muted">
-              Live values for the selected scheme
-            </Text>
-            <View className="mt-3 gap-2">
-              {swatches.map((item) => (
-                <ColorSwatch key={item.name} name={item.name} value={item.value} />
+            {/* Theme Switcher */}
+            <View className="flex-row gap-2">
+              {(["light", "dark"] as ColorScheme[]).map((scheme) => (
+                <Pressable
+                  key={scheme}
+                  style={[
+                    styles.schemeToggle,
+                    {
+                      backgroundColor:
+                        colorScheme === scheme
+                          ? tileStyles[scheme].activeBackground
+                          : tileStyles[scheme].background,
+                      borderColor:
+                        colorScheme === scheme
+                          ? tileStyles[scheme].activeBackground
+                          : tileStyles[scheme].border,
+                    },
+                  ]}
+                  onPress={() => {
+                    setColorScheme(scheme);
+                    setLastAction(`Applied ${scheme} globally`);
+                  }}
+                >
+                  <Text
+                    style={[
+                      styles.schemeToggleTitle,
+                      {
+                        color:
+                          colorScheme === scheme
+                            ? tileStyles[scheme].activeText
+                            : tileStyles[scheme].text,
+                      },
+                    ]}
+                  >
+                    {scheme === "light" ? "Light preview" : "Dark preview"}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.schemeToggleSubtitle,
+                      {
+                        color:
+                          colorScheme === scheme
+                            ? tileStyles[scheme].activeText
+                            : tileStyles[scheme].subText,
+                      },
+                    ]}
+                  >
+                    NativeWind + useColors
+                  </Text>
+                </Pressable>
               ))}
             </View>
-          </ThemedView>
-        </View>
-      </ScrollView>
-    </ScreenContainer>
+
+            {/* Buttons & Pills */}
+            <Card variant="elevated" className="gap-4">
+              <Text className="text-lg font-bold text-foreground">
+                Buttons & Pills
+              </Text>
+              <View className="flex-row flex-wrap gap-2">
+                <Pill label="Neutral" tone="neutral" />
+                <Pill label="Primary" tone="primary" />
+                <Pill label="Accent" tone="accent" />
+                <Pill label="Success" tone="success" />
+              </View>
+              <View className="gap-2.5">
+                <PrimaryButton
+                  title={`Primary Action (${pressCount})`}
+                  icon="sparkles-outline"
+                  onPress={() => {
+                    setPressCount((c) => c + 1);
+                    setLastAction("Pressed PrimaryButton");
+                  }}
+                />
+                <View className="flex-row gap-2.5">
+                  <View className="flex-1">
+                    <PrimaryButton title="Loading" loading compact />
+                  </View>
+                  <View className="flex-1">
+                    <PrimaryButton title="Disabled" disabled compact />
+                  </View>
+                </View>
+                <SecondaryButton
+                  title="Secondary Action"
+                  onPress={() => {
+                    setPressCount((c) => c + 1);
+                    setLastAction("Pressed SecondaryButton");
+                  }}
+                />
+              </View>
+              <ProgressBar value={68} height={10} />
+              <ProgressBar value={45} color={colors.accent} height={8} />
+              <Text className="text-xs text-muted">
+                Last action: {lastAction}
+              </Text>
+            </Card>
+
+            {/* Skeleton Preview */}
+            <Card className="gap-3">
+              <Text className="text-lg font-bold text-foreground">
+                Loading Skeletons
+              </Text>
+              <View className="flex-row items-center gap-3">
+                <Skeleton height={44} width={44} borderRadius={22} />
+                <View className="flex-1 gap-2">
+                  <Skeleton height={14} width="60%" />
+                  <Skeleton height={12} width="85%" />
+                </View>
+              </View>
+            </Card>
+
+            {/* Live Palette Swatches */}
+            <ThemedView className="rounded-3xl border border-border p-5">
+              <Text className="text-lg font-bold text-foreground">
+                Palette tokens
+              </Text>
+              <Text className="mt-1 text-sm text-muted">
+                Live values for {colorScheme} scheme
+              </Text>
+              <View className="mt-3 gap-2">
+                {swatches.map((item) => (
+                  <ColorSwatch key={item.name} name={item.name} value={item.value} />
+                ))}
+              </View>
+            </ThemedView>
+          </View>
+        </ScrollView>
+      </ScreenContainer>
     </AuthGuard>
   );
 }
@@ -236,7 +241,7 @@ const styles = StyleSheet.create({
   },
   schemeToggleTitle: {
     fontSize: 16,
-    fontWeight: "600",
+    fontWeight: "700",
   },
   schemeToggleSubtitle: {
     fontSize: 12,

@@ -1,21 +1,24 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { AuthGuard } from "@/components/auth-guard";
 import { AppScreen } from "@/components/ui/app-screen";
 import {
   Avatar,
   Card,
+  IconButton,
   Pill,
   PrimaryButton,
   SecondaryButton,
   SectionHeader,
+  Skeleton,
 } from "@/components/ui/wird-ui";
 import { calculateStreak } from "@/features/streaks/engine";
 import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/lib/auth-provider";
+import { useLocalization } from "@/lib/localization-provider";
 import { listMyGroups } from "@/services/supabase/social";
 import {
   getActiveWirdPlan,
@@ -27,8 +30,11 @@ import type { Group, GroupWirdPlan, WirdCompletion } from "@/types/domain";
 export default function GroupDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useAuth();
+  const { language, isRTL } = useLocalization();
+  const isAr = language === "ar";
   const colors = useColors();
   const userId = session?.user?.id ?? "";
+
   const [group, setGroup] = useState<Group | null>(null);
   const [plan, setPlan] = useState<GroupWirdPlan | null>(null);
   const [completions, setCompletions] = useState<WirdCompletion[]>([]);
@@ -69,7 +75,10 @@ export default function GroupDetailsScreen() {
   );
   // Display reference only; authoritative completion date is computed on the server in record_wird_completion()
   const localTodayRef = new Date().toISOString().slice(0, 10);
-  const streak = useMemo(() => calculateStreak(myDates, localTodayRef), [myDates, localTodayRef]);
+  const streak = useMemo(
+    () => calculateStreak(myDates, localTodayRef),
+    [myDates, localTodayRef],
+  );
   const completedToday = myDates.includes(localTodayRef);
 
   const handleComplete = async () => {
@@ -83,7 +92,9 @@ export default function GroupDetailsScreen() {
       setError(result.error);
       return;
     }
-    setFeedback("Your wird for today has been recorded.");
+    setFeedback(
+      isAr ? "تم تسجيل وِردك لليوم." : "Your wird for today has been recorded.",
+    );
     await load();
   };
 
@@ -92,105 +103,213 @@ export default function GroupDetailsScreen() {
       <AppScreen>
         <Stack.Screen options={{ title: group?.name ?? "Group" }} />
         <View className="gap-6">
+          <View className="flex-row items-center justify-between">
+            <IconButton
+              icon={isRTL ? "arrow-forward" : "arrow-back"}
+              accessibilityLabel={isAr ? "رجوع" : "Back"}
+              onPress={() => router.back()}
+            />
+            <Pill label={isAr ? "مجموعة خاصة" : "Private group"} tone="primary" />
+          </View>
+
           {loading ? (
-            <View className="items-center py-12">
-              <ActivityIndicator color={colors.primary} />
+            <View className="gap-5">
+              <View className="items-center gap-3">
+                <Skeleton height={80} width={80} borderRadius={40} />
+                <Skeleton height={24} width="55%" />
+                <Skeleton height={14} width="40%" />
+              </View>
+              <Skeleton height={120} borderRadius={24} />
+              <Skeleton height={140} borderRadius={24} />
             </View>
           ) : (
             <>
               <View className="items-center gap-3">
                 <Avatar
                   initials={(group?.name ?? "G").slice(0, 2).toUpperCase()}
-                  color="#176B5B"
-                  size={78}
+                  color={colors.primary}
+                  size={80}
                 />
-                <Text className="text-3xl font-bold text-foreground">
-                  {group?.name ?? "Private Group"}
+                <Text className="text-center text-3xl font-bold text-foreground">
+                  {group?.name ?? (isAr ? "مجموعة خاصة" : "Private Group")}
                 </Text>
                 <Text className="text-sm text-muted">
-                  Timezone: {group?.timezone ?? "UTC"} · Private group
+                  {isAr
+                    ? `المنطقة الزمنية: ${group?.timezone ?? "UTC"}`
+                    : `Timezone: ${group?.timezone ?? "UTC"} · Private group`}
                 </Text>
               </View>
 
               {feedback ? (
-                <View className="rounded-2xl bg-success/10 p-3">
-                  <Text className="text-sm font-bold text-success">{feedback}</Text>
+                <View className="flex-row items-center gap-2 rounded-2xl bg-success/10 p-3.5">
+                  <Ionicons name="checkmark-circle" size={18} color={colors.success} />
+                  <Text className="flex-1 text-sm font-bold text-success">
+                    {feedback}
+                  </Text>
                 </View>
               ) : null}
 
               {error ? (
-                <View className="gap-2 rounded-2xl bg-error/10 p-3">
-                  <Text className="text-sm text-error">{error}</Text>
-                  <SecondaryButton title="Retry" compact onPress={() => void load()} />
-                </View>
+                <Card className="gap-3 border-error/30 bg-error/10 p-4">
+                  <Text className="text-sm leading-5 text-error">{error}</Text>
+                  <SecondaryButton
+                    title={isAr ? "إعادة المحاولة" : "Retry"}
+                    compact
+                    onPress={() => void load()}
+                  />
+                </Card>
               ) : null}
 
-              <Card className="gap-4">
-                <View className="flex-row items-center justify-between">
-                  <View>
-                    <Text className="text-sm text-muted">Your streak in this group</Text>
-                    <Text className="text-3xl font-bold text-foreground">
-                      {streak.currentStreak} days
-                    </Text>
+              {/* Streak Card */}
+              <Card variant="hero" className="gap-4">
+                <View className="flex-row items-center justify-between gap-3">
+                  <View className="flex-row items-center gap-3">
+                    <View
+                      style={{ backgroundColor: `${colors.accent}22` }}
+                      className="h-12 w-12 items-center justify-center rounded-2xl"
+                    >
+                      <Ionicons name="flame" size={24} color={colors.accent} />
+                    </View>
+                    <View>
+                      <Text className="text-sm text-muted">
+                        {isAr ? "سلسلتك في المجموعة" : "Your streak in this group"}
+                      </Text>
+                      <Text className="text-3xl font-bold text-foreground">
+                        {isAr
+                          ? `${streak.currentStreak} يوماً`
+                          : `${streak.currentStreak} days`}
+                      </Text>
+                    </View>
                   </View>
-                  <Pill label={`Best ${streak.longestStreak}d`} tone="success" />
+                  <Pill
+                    label={
+                      isAr
+                        ? `الأفضل ${streak.longestStreak}ي`
+                        : `Best ${streak.longestStreak}d`
+                    }
+                    tone="accent"
+                  />
                 </View>
-                <View className="flex-row justify-between">
-                  <Text className="text-sm font-bold text-muted">Active wird plan</Text>
+                <View
+                  style={{ borderTopWidth: 1, borderTopColor: colors.border }}
+                  className="flex-row justify-between pt-3"
+                >
+                  <Text className="text-sm font-bold text-muted">
+                    {isAr ? "خطة الوِرد النشطة" : "Active wird plan"}
+                  </Text>
                   <Text className="text-sm font-bold text-foreground">
-                    {plan ? `${plan.targetAmount} ${plan.unitType}` : "Not set yet"}
+                    {plan
+                      ? `${plan.targetAmount} ${plan.unitType}`
+                      : isAr
+                        ? "لم تُحدّد بعد"
+                        : "Not set yet"}
                   </Text>
                 </View>
               </Card>
 
-              <Card className="gap-4">
+              {/* Today's completion */}
+              <Card variant="elevated" className="gap-4">
                 <View className="flex-row items-center gap-3">
-                  <View className="h-11 w-11 items-center justify-center rounded-2xl bg-primary/10">
-                    <Ionicons name="book-outline" size={22} color="#176B5B" />
+                  <View
+                    style={{ backgroundColor: `${colors.primary}16` }}
+                    className="h-11 w-11 items-center justify-center rounded-2xl"
+                  >
+                    <Ionicons
+                      name="book-outline"
+                      size={22}
+                      color={colors.primary}
+                    />
                   </View>
                   <View className="flex-1">
-                    <Text className="font-bold text-foreground">Today&apos;s completion</Text>
+                    <Text className="font-bold text-foreground">
+                      {isAr ? "إتمام اليوم" : "Today's completion"}
+                    </Text>
                     <Text className="text-xs text-muted">
-                      Verified on the server in the group&apos;s timezone
+                      {isAr
+                        ? "موثّق على الخادم وفق المنطقة الزمنية للمجموعة"
+                        : "Verified on the server in the group's timezone"}
                     </Text>
                   </View>
                   <Pill
-                    label={completedToday ? "Completed" : "Pending"}
+                    label={
+                      completedToday
+                        ? isAr
+                          ? "مكتمل"
+                          : "Completed"
+                        : isAr
+                          ? "قيد الانتظار"
+                          : "Pending"
+                    }
                     tone={completedToday ? "success" : "neutral"}
                   />
                 </View>
                 <PrimaryButton
                   title={
                     completedToday
-                      ? "Completed today"
+                      ? isAr
+                        ? "تم إتمام وِرد اليوم"
+                        : "Completed today"
                       : submitting
-                        ? "Recording…"
-                        : "I completed my wird"
+                        ? isAr
+                          ? "جارٍ التسجيل…"
+                          : "Recording…"
+                        : isAr
+                          ? "أتممت وِردي اليوم"
+                          : "I completed my wird"
                   }
+                  icon={completedToday ? "checkmark-circle" : "checkmark-circle-outline"}
+                  loading={submitting}
+                  disabled={completedToday}
                   onPress={() => void handleComplete()}
                 />
               </Card>
 
+              {/* Recent Completions */}
               <View>
-                <SectionHeader title="Recent completions" action="Invite" href="/friends/add" />
+                <SectionHeader
+                  title={isAr ? "أحدث الإتمامات" : "Recent completions"}
+                  action={isAr ? "دعوة صديق" : "Invite"}
+                  href="/friends/add"
+                />
                 {completions.length > 0 ? (
-                  completions.slice(0, 10).map((item) => (
-                    <View
-                      key={item.id}
-                      className="mb-3 flex-row items-center gap-3 rounded-2xl border border-border bg-surface p-3"
-                    >
-                      <Ionicons name="checkmark-circle" size={20} color="#4CAF72" />
-                      <View className="flex-1">
-                        <Text className="font-bold text-foreground">
-                          {item.userId === userId ? "You" : `Member ${item.userId.slice(0, 8)}`}
-                        </Text>
-                        <Text className="text-xs text-muted">{item.wirdDate}</Text>
+                  <Card className="p-2">
+                    {completions.slice(0, 10).map((item, idx) => (
+                      <View
+                        key={item.id}
+                        style={
+                          idx > 0
+                            ? { borderTopWidth: 1, borderTopColor: colors.border }
+                            : undefined
+                        }
+                        className="flex-row items-center gap-3 px-3 py-3"
+                      >
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={20}
+                          color={colors.success}
+                        />
+                        <View className="flex-1">
+                          <Text className="font-bold text-foreground">
+                            {item.userId === userId
+                              ? isAr
+                                ? "أنت"
+                                : "You"
+                              : isAr
+                                ? `عضو ${item.userId.slice(0, 8)}`
+                                : `Member ${item.userId.slice(0, 8)}`}
+                          </Text>
+                          <Text className="text-xs text-muted">
+                            {item.wirdDate}
+                          </Text>
+                        </View>
                       </View>
-                    </View>
-                  ))
+                    ))}
+                  </Card>
                 ) : (
                   <Text className="text-sm text-muted">
-                    No completions recorded for this group yet.
+                    {isAr
+                      ? "لا توجد إتمامات مسجّلة في هذه المجموعة بعد."
+                      : "No completions recorded for this group yet."}
                   </Text>
                 )}
               </View>

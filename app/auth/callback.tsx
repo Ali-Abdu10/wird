@@ -1,13 +1,17 @@
+import { Ionicons } from "@expo/vector-icons";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, Image, Text, View } from "react-native";
 
 import { AppScreen } from "@/components/ui/app-screen";
 import { PrimaryButton, SecondaryButton } from "@/components/ui/wird-ui";
 import { parseAuthCallbackParams } from "@/config/deep-links";
 import { useColors } from "@/hooks/use-colors";
+import { useLocalization } from "@/lib/localization-provider";
 import { getSupabaseClient } from "@/services/supabase/client";
+
+const logoIcon = require("@/assets/images/wird-logo-mark.png");
 
 type CallbackState = "loading" | "error";
 
@@ -20,10 +24,14 @@ export default function AuthCallbackScreen() {
     error?: string;
     error_description?: string;
   }>();
+  const { language } = useLocalization();
+  const isAr = language === "ar";
   const colors = useColors();
   const [state, setState] = useState<CallbackState>("loading");
   const [errorMessage, setErrorMessage] = useState<string>("");
-  const [errorType, setErrorType] = useState<"recovery" | "verification" | "generic">("generic");
+  const [errorType, setErrorType] = useState<
+    "recovery" | "verification" | "generic"
+  >("generic");
 
   const {
     type: paramType,
@@ -37,7 +45,10 @@ export default function AuthCallbackScreen() {
   useEffect(() => {
     let active = true;
 
-    const fail = (message: string, kind: "recovery" | "verification" | "generic") => {
+    const fail = (
+      message: string,
+      kind: "recovery" | "verification" | "generic",
+    ) => {
       if (!active) return;
       setErrorType(kind);
       setErrorMessage(message);
@@ -59,15 +70,25 @@ export default function AuthCallbackScreen() {
       );
       const isRecovery = parsed.type === "recovery";
       const isVerification =
-        parsed.type === "signup" || parsed.type === "email" || parsed.type === "invite";
-      const errorKind = isRecovery ? "recovery" : isVerification ? "verification" : "generic";
+        parsed.type === "signup" ||
+        parsed.type === "email" ||
+        parsed.type === "invite";
+      const errorKind = isRecovery
+        ? "recovery"
+        : isVerification
+          ? "verification"
+          : "generic";
 
       if (parsed.error) {
         fail(
           parsed.errorDescription ||
             (isRecovery
-              ? "This password reset link is invalid or has expired."
-              : "This authentication link is invalid or has expired."),
+              ? isAr
+                ? "رابط إعادة تعيين كلمة المرور غير صالح أو منتهي الصلاحية."
+                : "This password reset link is invalid or has expired."
+              : isAr
+                ? "رابط التحقق غير صالح أو منتهي الصلاحية."
+                : "This authentication link is invalid or has expired."),
           errorKind,
         );
         return;
@@ -75,7 +96,12 @@ export default function AuthCallbackScreen() {
 
       const supabase = getSupabaseClient();
       if (!supabase) {
-        fail("Authentication is not configured for this environment.", errorKind);
+        fail(
+          isAr
+            ? "لم يتم إعداد المصادقة في هذه البيئة."
+            : "Authentication is not configured for this environment.",
+          errorKind,
+        );
         return;
       }
 
@@ -86,8 +112,12 @@ export default function AuthCallbackScreen() {
         if (error) {
           fail(
             isRecovery
-              ? "Your password reset link is invalid or has expired. Please request a new one."
-              : "Your verification link is invalid or has expired. Please request a new email.",
+              ? isAr
+                ? "رابط إعادة تعيين كلمة المرور غير صالح أو منتهي الصلاحية. يرجى طلب رابط جديد."
+                : "Your password reset link is invalid or has expired. Please request a new one."
+              : isAr
+                ? "رابط التحقق غير صالح أو منتهي الصلاحية. يرجى طلب رسالة جديدة."
+                : "Your verification link is invalid or has expired. Please request a new email.",
             errorKind,
           );
           return;
@@ -106,8 +136,12 @@ export default function AuthCallbackScreen() {
         if (error) {
           fail(
             isRecovery
-              ? "Your password reset link is invalid or has expired. Please request a new one."
-              : "Your verification link is invalid or has expired. Please request a new email.",
+              ? isAr
+                ? "رابط إعادة تعيين كلمة المرور غير صالح أو منتهي الصلاحية. يرجى طلب رابط جديد."
+                : "Your password reset link is invalid or has expired. Please request a new one."
+              : isAr
+                ? "رابط التحقق غير صالح أو منتهي الصلاحية. يرجى طلب رسالة جديدة."
+                : "Your verification link is invalid or has expired. Please request a new email.",
             errorKind,
           );
           return;
@@ -120,8 +154,12 @@ export default function AuthCallbackScreen() {
 
       fail(
         isRecovery
-          ? "This password reset link is missing required verification tokens or has expired."
-          : "This authentication link is missing required verification tokens or has expired.",
+          ? isAr
+            ? "رابط إعادة التعيين يفتقد رمز التحقق المطلوب أو انتهت صلاحيته."
+            : "This password reset link is missing required verification tokens or has expired."
+          : isAr
+            ? "رابط المصادقة يفتقد رمز التحقق المطلوب أو انتهت صلاحيته."
+            : "This authentication link is missing required verification tokens or has expired.",
         errorKind,
       );
     };
@@ -131,6 +169,7 @@ export default function AuthCallbackScreen() {
       active = false;
     };
   }, [
+    isAr,
     paramAccessToken,
     paramCode,
     paramError,
@@ -143,30 +182,48 @@ export default function AuthCallbackScreen() {
     return (
       <AppScreen scroll={false}>
         <View className="flex-1 items-center justify-center gap-6 px-4">
+          <View
+            style={{ backgroundColor: `${colors.error}18` }}
+            className="h-16 w-16 items-center justify-center rounded-3xl"
+          >
+            <Ionicons
+              name="alert-circle-outline"
+              size={34}
+              color={colors.error}
+            />
+          </View>
           <View className="gap-2">
-            <Text className="text-center text-sm font-bold uppercase tracking-[2px] text-error">
-              Link expired or invalid
+            <Text className="text-center text-xs font-bold uppercase tracking-[2px] text-error">
+              {isAr ? "رابط غير صالح أو منتهٍ" : "Link expired or invalid"}
             </Text>
             <Text className="text-center text-2xl font-bold text-foreground">
-              Could not complete sign-in
+              {isAr
+                ? "تعذّر إتمام تسجيل الدخول"
+                : "Could not complete sign-in"}
             </Text>
-            <Text className="text-center text-base leading-6 text-muted">{errorMessage}</Text>
+            <Text className="text-center text-base leading-6 text-muted">
+              {errorMessage}
+            </Text>
           </View>
-          {errorType === "recovery" ? (
-            <PrimaryButton
-              title="Request new reset link"
-              onPress={() => router.replace("/(auth)/forgot" as never)}
+          <View className="w-full gap-3">
+            {errorType === "recovery" ? (
+              <PrimaryButton
+                title={isAr ? "طلب رابط جديد" : "Request new reset link"}
+                onPress={() => router.replace("/(auth)/forgot" as never)}
+              />
+            ) : errorType === "verification" ? (
+              <PrimaryButton
+                title={
+                  isAr ? "إعادة إرسال رابط التحقق" : "Resend verification email"
+                }
+                onPress={() => router.replace("/(auth)/verify" as never)}
+              />
+            ) : null}
+            <SecondaryButton
+              title={isAr ? "العودة للترحيب" : "Back to welcome"}
+              onPress={() => router.replace("/(auth)/welcome" as never)}
             />
-          ) : errorType === "verification" ? (
-            <PrimaryButton
-              title="Resend verification email"
-              onPress={() => router.replace("/(auth)/verify" as never)}
-            />
-          ) : null}
-          <SecondaryButton
-            title="Back to welcome"
-            onPress={() => router.replace("/(auth)/welcome" as never)}
-          />
+          </View>
         </View>
       </AppScreen>
     );
@@ -174,9 +231,17 @@ export default function AuthCallbackScreen() {
 
   return (
     <AppScreen scroll={false}>
-      <View className="flex-1 items-center justify-center gap-4">
+      <View className="flex-1 items-center justify-center gap-5">
+        <Image
+          source={logoIcon}
+          className="h-20 w-20"
+          resizeMode="contain"
+          accessibilityLabel="WIRD"
+        />
         <ActivityIndicator color={colors.primary} />
-        <Text className="text-sm text-muted">Completing secure sign-in…</Text>
+        <Text className="text-sm text-muted">
+          {isAr ? "جارٍ إتمام تسجيل الدخول الآمن…" : "Completing secure sign-in…"}
+        </Text>
       </View>
     </AppScreen>
   );

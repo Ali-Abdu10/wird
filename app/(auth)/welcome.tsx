@@ -6,7 +6,7 @@ import { IconButton } from "@/components/ui/wird-ui";
 import { useColors } from "@/hooks/use-colors";
 import { useLocalization } from "@/lib/localization-provider";
 
-const logoIcon = require("@/assets/images/wird-logo-icon.png");
+const logoIcon = require("@/assets/images/wird-logo-mark.png");
 
 export default function WelcomeScreen() {
   const { language, setLanguage } = useLocalization();

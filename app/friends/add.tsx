@@ -1,18 +1,35 @@
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { AuthGuard } from "@/components/auth-guard";
 import { AppScreen } from "@/components/ui/app-screen";
-import { Avatar, EmptyState, PrimaryButton, SearchField } from "@/components/ui/wird-ui";
+import {
+  Avatar,
+  Card,
+  EmptyState,
+  IconButton,
+  PrimaryButton,
+  SearchField,
+  Skeleton,
+} from "@/components/ui/wird-ui";
 import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/lib/auth-provider";
-import { searchUsersByUsername, sendFriendRequest } from "@/services/supabase/social";
+import { useLocalization } from "@/lib/localization-provider";
+import {
+  searchUsersByUsername,
+  sendFriendRequest,
+} from "@/services/supabase/social";
 import type { PublicUserSummary } from "@/types/domain";
 
 export default function AddFriendsScreen() {
   const { session } = useAuth();
+  const { language, isRTL } = useLocalization();
+  const isAr = language === "ar";
   const colors = useColors();
   const userId = session?.user?.id ?? "";
+
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PublicUserSummary[]>([]);
   const [sentIds, setSentIds] = useState<string[]>([]);
@@ -69,69 +86,120 @@ export default function AddFriendsScreen() {
       return;
     }
     setSentIds((prev) => [...prev, target.id]);
-    setFeedback(`Friend request sent to @${target.username}.`);
+    setFeedback(
+      isAr
+        ? `تم إرسال طلب صداقة إلى @${target.username}.`
+        : `Friend request sent to @${target.username}.`,
+    );
   };
 
   return (
     <AuthGuard>
       <AppScreen>
         <View className="gap-6">
-          <View className="gap-1">
-            <Text className="text-sm font-bold uppercase tracking-[2px] text-primary">
-              Grow gently
-            </Text>
-            <Text className="text-3xl font-bold text-foreground">Add friends</Text>
-            <Text className="text-sm leading-5 text-muted">
-              Search by username (minimum 2 characters). Requests stay private.
-            </Text>
+          <View className="flex-row items-center gap-3">
+            <IconButton
+              icon={isRTL ? "arrow-forward" : "arrow-back"}
+              accessibilityLabel={isAr ? "رجوع" : "Back"}
+              onPress={() => router.back()}
+            />
+            <View className="flex-1 gap-0.5">
+              <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
+                {isAr ? "انمُ بهدوء" : "Grow gently"}
+              </Text>
+              <Text className="text-2xl font-bold text-foreground">
+                {isAr ? "إضافة أصدقاء" : "Add friends"}
+              </Text>
+            </View>
           </View>
 
-          <SearchField value={query} onChangeText={setQuery} placeholder="Search a username" />
+          <Text className="text-sm leading-6 text-muted">
+            {isAr
+              ? "ابحث باسم المستخدم (حرفان على الأقل). تبقى الطلبات خاصة."
+              : "Search by username (minimum 2 characters). Requests stay private."}
+          </Text>
+
+          <SearchField
+            value={query}
+            onChangeText={setQuery}
+            placeholder={isAr ? "ابحث باسم المستخدم" : "Search a username"}
+          />
 
           {feedback ? (
-            <View className="rounded-2xl bg-success/10 p-3">
-              <Text className="text-sm font-bold text-success">{feedback}</Text>
+            <View className="flex-row items-center gap-2 rounded-2xl bg-success/10 p-3.5">
+              <Ionicons name="checkmark-circle" size={18} color={colors.success} />
+              <Text className="flex-1 text-sm font-bold text-success">
+                {feedback}
+              </Text>
             </View>
           ) : null}
 
           {error ? (
-            <View className="rounded-2xl bg-error/10 p-3">
+            <View className="rounded-2xl bg-error/10 p-3.5">
               <Text className="text-sm text-error">{error}</Text>
             </View>
           ) : null}
 
           {loading ? (
-            <View className="items-center py-6">
-              <ActivityIndicator color={colors.primary} />
-            </View>
+            <Card className="gap-3 p-4">
+              <View className="flex-row items-center gap-3">
+                <Skeleton height={46} width={46} borderRadius={23} />
+                <View className="flex-1 gap-2">
+                  <Skeleton height={16} width="50%" />
+                  <Skeleton height={12} width="35%" />
+                </View>
+              </View>
+            </Card>
           ) : query.trim().length >= 2 && results.length === 0 ? (
             <EmptyState
               icon="search-outline"
-              title="No one found"
-              description="Try a different username."
+              title={isAr ? "لا توجد نتائج" : "No one found"}
+              description={
+                isAr ? "جرّب اسم مستخدم آخر." : "Try a different username."
+              }
             />
           ) : (
-            results.map((user) => {
-              const initials = user.displayName.slice(0, 2).toUpperCase() || "U";
-              const isSent = sentIds.includes(user.id);
-              return (
-                <View
-                  key={user.id}
-                  className="flex-row items-center gap-3 rounded-2xl border border-border bg-surface p-4"
-                >
-                  <Avatar initials={initials} color="#176B5B" size={46} />
-                  <View className="flex-1">
-                    <Text className="font-bold text-foreground">{user.displayName}</Text>
-                    <Text className="text-xs text-muted">@{user.username}</Text>
-                  </View>
-                  <PrimaryButton
-                    title={isSent ? "Sent" : busyId === user.id ? "…" : "Add"}
-                    compact
-                    onPress={() => void send(user)}
-                  />
-                </View>
-              );
-            })
+            <View className="gap-3">
+              {results.map((user) => {
+                const initials =
+                  user.displayName.slice(0, 2).toUpperCase() || "U";
+                const isSent = sentIds.includes(user.id);
+                return (
+                  <Card key={user.id} className="p-4">
+                    <View className="flex-row items-center gap-3">
+                      <Avatar
+                        initials={initials}
+                        color={colors.primary}
+                        size={46}
+                      />
+                      <View className="flex-1">
+                        <Text className="font-bold text-foreground">
+                          {user.displayName}
+                        </Text>
+                        <Text className="text-xs text-muted">
+                          @{user.username}
+                        </Text>
+                      </View>
+                      <PrimaryButton
+                        title={
+                          isSent
+                            ? isAr
+                              ? "تم الإرسال"
+                              : "Sent"
+                            : isAr
+                              ? "إضافة"
+                              : "Add"
+                        }
+                        compact
+                        loading={busyId === user.id}
+                        disabled={isSent}
+                        onPress={() => void send(user)}
+                      />
+                    </View>
+                  </Card>
+                );
+              })}
+            </View>
           )}
         </View>
       </AppScreen>

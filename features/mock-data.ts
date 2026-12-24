@@ -21,16 +21,16 @@ export type ReadingGroup = {
 };
 
 export const mockFriends: Friend[] = [
-  { id: "1", name: "Maryam Hassan", username: "maryam.h", initials: "MH", color: "#D9A441", streak: 18, activity: "Completed her wird 2h ago", online: true },
-  { id: "2", name: "Omar Rahman", username: "omar.r", initials: "OR", color: "#547C93", streak: 12, activity: "Started reading Al-Kahf", online: true },
-  { id: "3", name: "Aisha Karim", username: "aisha.k", initials: "AK", color: "#B47773", streak: 7, activity: "Reached a 7 day streak" },
-  { id: "4", name: "Yusuf Ali", username: "yusuf.a", initials: "YA", color: "#758A67", streak: 24, activity: "Completed his group wird" },
+  { id: "1", name: "Maryam Hassan", username: "maryam.h", initials: "MH", color: "#B58F4B", streak: 18, activity: "Completed her wird 2h ago", online: true },
+  { id: "2", name: "Omar Rahman", username: "omar.r", initials: "OR", color: "#4A6E7A", streak: 12, activity: "Started reading Al-Kahf", online: true },
+  { id: "3", name: "Aisha Karim", username: "aisha.k", initials: "AK", color: "#9C6B67", streak: 7, activity: "Reached a 7 day streak" },
+  { id: "4", name: "Yusuf Ali", username: "yusuf.a", initials: "YA", color: "#58735E", streak: 24, activity: "Completed his group wird" },
 ];
 
 export const mockGroups: ReadingGroup[] = [
-  { id: "family", name: "Family Wird", initials: "FW", color: "#176B5B", members: 8, streak: 14, completed: 6, target: "Half Juz daily" },
-  { id: "sisters", name: "Sisters in Reflection", initials: "SR", color: "#A26B72", members: 12, streak: 9, completed: 9, target: "Quarter Juz daily" },
-  { id: "quiet", name: "Quiet Companions", initials: "QC", color: "#647B91", members: 5, streak: 21, completed: 3, target: "4 pages daily" },
+  { id: "family", name: "Family Wird", initials: "FW", color: "#0C4C44", members: 8, streak: 14, completed: 6, target: "Half Juz daily" },
+  { id: "sisters", name: "Sisters in Reflection", initials: "SR", color: "#8C5B62", members: 12, streak: 9, completed: 9, target: "Quarter Juz daily" },
+  { id: "quiet", name: "Quiet Companions", initials: "QC", color: "#4A6578", members: 5, streak: 21, completed: 3, target: "4 pages daily" },
 ];
 
 export const mockRequests = [

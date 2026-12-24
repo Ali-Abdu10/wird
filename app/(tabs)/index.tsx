@@ -3,8 +3,6 @@ import { Link, router } from "expo-router";
 import { useState } from "react";
 import { Image, Text, View } from "react-native";
 
-const logoIcon = require("@/assets/images/wird-logo-icon.png");
-
 import { AppScreen } from "@/components/ui/app-screen";
 import {
   Avatar,
@@ -17,6 +15,8 @@ import {
 import { mockFriends, mockGroups } from "@/features/mock-data";
 import { useColors } from "@/hooks/use-colors";
 import { useLocalization } from "@/lib/localization-provider";
+
+const logoIcon = require("@/assets/images/wird-logo-mark.png");
 
 const weekDays = [
   { labelAr: "ح", labelEn: "S", done: true },
@@ -40,11 +40,20 @@ export default function HomeScreen() {
         {/* Greeting Header */}
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center gap-3">
-            <View className="h-12 w-12 overflow-hidden rounded-2xl border border-border bg-surface">
+            <View
+              style={{
+                shadowColor: colors.primary,
+                shadowOffset: { width: 0, height: 4 },
+                shadowOpacity: 0.16,
+                shadowRadius: 8,
+                elevation: 3,
+              }}
+              className="h-12 w-12 items-center justify-center"
+            >
               <Image
                 source={logoIcon}
                 className="h-full w-full"
-                resizeMode="cover"
+                resizeMode="contain"
                 accessibilityLabel="WIRD"
               />
             </View>

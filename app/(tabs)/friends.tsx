@@ -1,21 +1,24 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Link } from "expo-router";
+import { router } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { AppScreen } from "@/components/ui/app-screen";
 import {
   Avatar,
   Card,
   EmptyState,
+  IconButton,
   Pill,
   PrimaryButton,
   SearchField,
   SecondaryButton,
   SectionHeader,
+  Skeleton,
 } from "@/components/ui/wird-ui";
 import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/lib/auth-provider";
+import { useLocalization } from "@/lib/localization-provider";
 import { listFriendships, respondToFriendRequest } from "@/services/supabase/social";
 import type { Friendship } from "@/types/domain";
 
@@ -25,8 +28,11 @@ function shortInitials(id: string) {
 
 export default function FriendsScreen() {
   const { session } = useAuth();
+  const { language } = useLocalization();
+  const isAr = language === "ar";
   const colors = useColors();
   const userId = session?.user?.id ?? "";
+
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<Friendship[]>([]);
   const [loading, setLoading] = useState(true);
@@ -72,7 +78,11 @@ export default function FriendsScreen() {
     if (!q) return list;
     return list.filter((f) => {
       const peerId = f.requesterId === userId ? f.addresseeId : f.requesterId;
-      return peerId.toLowerCase().includes(q) || (f.peer?.username ?? "").toLowerCase().includes(q);
+      return (
+        peerId.toLowerCase().includes(q) ||
+        (f.peer?.username ?? "").toLowerCase().includes(q) ||
+        (f.peer?.displayName ?? "").toLowerCase().includes(q)
+      );
     });
   }, [items, query, userId]);
 
@@ -86,77 +96,135 @@ export default function FriendsScreen() {
       setError(result.error);
       return;
     }
-    setFeedback(status === "accepted" ? "Friend request accepted." : "Friend request declined.");
+    setFeedback(
+      status === "accepted"
+        ? isAr
+          ? "تم قبول طلب الصداقة."
+          : "Friend request accepted."
+        : isAr
+          ? "تم رفض طلب الصداقة."
+          : "Friend request declined.",
+    );
     await load();
   };
 
   return (
     <AppScreen>
       <View className="gap-6">
-        <View className="flex-row items-end justify-between">
-          <View>
-            <Text className="text-sm font-bold uppercase tracking-[2px] text-primary">
-              Your circle
+        {/* Header */}
+        <View className="flex-row items-end justify-between gap-4">
+          <View className="flex-1 gap-1">
+            <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
+              {isAr ? "دائرتك الخاصة" : "Your circle"}
             </Text>
-            <Text className="text-3xl font-bold text-foreground">Friends</Text>
+            <Text className="text-3xl font-bold text-foreground">
+              {isAr ? "الأصدقاء" : "Friends"}
+            </Text>
           </View>
-          <Link
-            href="/friends/add"
-            className="h-11 w-11 items-center justify-center rounded-full bg-primary"
-          >
-            <Ionicons name="person-add-outline" size={20} color="#F4F0E7" />
-          </Link>
+          <IconButton
+            icon="person-add-outline"
+            filled
+            accessibilityLabel={isAr ? "إضافة صديق" : "Add friend"}
+            onPress={() => router.push("/friends/add" as never)}
+          />
         </View>
 
-        <SearchField value={query} onChangeText={setQuery} placeholder="Search your friends" />
+        <SearchField
+          value={query}
+          onChangeText={setQuery}
+          placeholder={isAr ? "ابحث في أصدقائك" : "Search your friends"}
+        />
 
         {feedback ? (
-          <View className="rounded-2xl bg-success/10 p-3">
-            <Text className="text-sm font-bold text-success">{feedback}</Text>
+          <View className="flex-row items-center gap-2 rounded-2xl bg-success/10 p-3.5">
+            <Ionicons name="checkmark-circle" size={18} color={colors.success} />
+            <Text className="flex-1 text-sm font-bold text-success">{feedback}</Text>
           </View>
         ) : null}
 
         {error ? (
-          <View className="gap-2 rounded-2xl bg-error/10 p-3">
-            <Text className="text-sm text-error">{error}</Text>
-            <SecondaryButton title="Retry" compact onPress={() => void load()} />
-          </View>
+          <Card className="gap-3 border-error/30 bg-error/10 p-4">
+            <Text className="text-sm leading-5 text-error">{error}</Text>
+            <SecondaryButton
+              title={isAr ? "إعادة المحاولة" : "Retry"}
+              compact
+              onPress={() => void load()}
+            />
+          </Card>
         ) : null}
 
         {loading ? (
-          <View className="items-center justify-center py-8">
-            <ActivityIndicator color={colors.primary} />
+          <View className="gap-3">
+            <Skeleton height={18} width="35%" />
+            <Card className="gap-3 p-4">
+              <View className="flex-row items-center gap-3">
+                <Skeleton height={46} width={46} borderRadius={23} />
+                <View className="flex-1 gap-2">
+                  <Skeleton height={16} width="50%" />
+                  <Skeleton height={12} width="35%" />
+                </View>
+              </View>
+            </Card>
           </View>
         ) : (
           <>
             {incoming.length > 0 ? (
               <View>
-                <SectionHeader title="Incoming requests" action={`${incoming.length} new`} />
-                <Card className="gap-4">
-                  {incoming.map((request) => (
-                    <View key={request.id} className="flex-row items-center gap-3">
-                      <Avatar
-                        initials={shortInitials(request.requesterId)}
-                        color="#176B5B"
-                        size={44}
-                      />
-                      <View className="flex-1">
-                        <Text className="font-bold text-foreground">
-                          {request.peer?.displayName ?? `User ${request.requesterId.slice(0, 8)}`}
-                        </Text>
-                        <Text className="text-xs text-muted">Pending your response</Text>
+                <SectionHeader
+                  title={isAr ? "طلبات واردة" : "Incoming requests"}
+                  action={isAr ? `${incoming.length} جديد` : `${incoming.length} new`}
+                />
+                <Card variant="elevated" className="gap-4 p-4">
+                  {incoming.map((request, idx) => (
+                    <View
+                      key={request.id}
+                      style={
+                        idx > 0
+                          ? {
+                              borderTopWidth: 1,
+                              borderTopColor: colors.border,
+                              paddingTop: 14,
+                            }
+                          : undefined
+                      }
+                      className="gap-3"
+                    >
+                      <View className="flex-row items-center gap-3">
+                        <Avatar
+                          initials={shortInitials(request.requesterId)}
+                          color={colors.primary}
+                          size={44}
+                        />
+                        <View className="flex-1">
+                          <Text className="font-bold text-foreground">
+                            {request.peer?.displayName ??
+                              (isAr
+                                ? `مستخدم ${request.requesterId.slice(0, 8)}`
+                                : `User ${request.requesterId.slice(0, 8)}`)}
+                          </Text>
+                          <Text className="text-xs text-muted">
+                            {isAr ? "بانتظار ردّك" : "Pending your response"}
+                          </Text>
+                        </View>
                       </View>
                       <View className="flex-row gap-2">
-                        <PrimaryButton
-                          title={busyId === request.id ? "…" : "Accept"}
-                          compact
-                          onPress={() => void respond(request.id, "accepted")}
-                        />
-                        <SecondaryButton
-                          title="Decline"
-                          compact
-                          onPress={() => void respond(request.id, "rejected")}
-                        />
+                        <View className="flex-1">
+                          <PrimaryButton
+                            title={isAr ? "قبول" : "Accept"}
+                            compact
+                            loading={busyId === request.id}
+                            disabled={busyId === request.id}
+                            onPress={() => void respond(request.id, "accepted")}
+                          />
+                        </View>
+                        <View className="flex-1">
+                          <SecondaryButton
+                            title={isAr ? "رفض" : "Decline"}
+                            compact
+                            disabled={busyId === request.id}
+                            onPress={() => void respond(request.id, "rejected")}
+                          />
+                        </View>
                       </View>
                     </View>
                   ))}
@@ -166,22 +234,42 @@ export default function FriendsScreen() {
 
             {outgoing.length > 0 ? (
               <View>
-                <SectionHeader title="Sent requests" action={`${outgoing.length}`} />
-                <Card className="gap-3">
-                  {outgoing.map((request) => (
-                    <View key={request.id} className="flex-row items-center gap-3">
+                <SectionHeader
+                  title={isAr ? "طلبات مرسلة" : "Sent requests"}
+                  action={`${outgoing.length}`}
+                />
+                <Card className="gap-3 p-4">
+                  {outgoing.map((request, idx) => (
+                    <View
+                      key={request.id}
+                      style={
+                        idx > 0
+                          ? {
+                              borderTopWidth: 1,
+                              borderTopColor: colors.border,
+                              paddingTop: 12,
+                            }
+                          : undefined
+                      }
+                      className="flex-row items-center gap-3"
+                    >
                       <Avatar
                         initials={shortInitials(request.addresseeId)}
-                        color="#647B91"
+                        color={colors.accent}
                         size={40}
                       />
                       <View className="flex-1">
                         <Text className="font-bold text-foreground">
-                          {request.peer?.displayName ?? `User ${request.addresseeId.slice(0, 8)}`}
+                          {request.peer?.displayName ??
+                            (isAr
+                              ? `مستخدم ${request.addresseeId.slice(0, 8)}`
+                              : `User ${request.addresseeId.slice(0, 8)}`)}
                         </Text>
-                        <Text className="text-xs text-muted">Awaiting confirmation</Text>
+                        <Text className="text-xs text-muted">
+                          {isAr ? "بانتظار القبول" : "Awaiting confirmation"}
+                        </Text>
                       </View>
-                      <Pill label="Pending" tone="neutral" />
+                      <Pill label={isAr ? "معلّق" : "Pending"} tone="accent" />
                     </View>
                   ))}
                 </Card>
@@ -189,44 +277,74 @@ export default function FriendsScreen() {
             ) : null}
 
             <View>
-              <SectionHeader title={`${accepted.length} friends`} />
+              <SectionHeader
+                title={isAr ? `${accepted.length} أصدقاء` : `${accepted.length} friends`}
+              />
               {accepted.length > 0 ? (
                 accepted.map((friend) => {
                   const peerId =
                     friend.requesterId === userId ? friend.addresseeId : friend.requesterId;
                   return (
-                    <View
-                      key={friend.id}
-                      className="mb-3 flex-row items-center gap-3 rounded-2xl border border-border bg-surface p-4"
-                    >
-                      <Avatar initials={shortInitials(peerId)} color="#176B5B" size={46} />
-                      <View className="flex-1">
-                        <Text className="font-bold text-foreground">
-                          {friend.peer?.displayName ?? `User ${peerId.slice(0, 8)}`}
-                        </Text>
-                        <Text className="text-xs text-muted">
-                          {friend.peer?.username ? `@${friend.peer.username}` : "Private circle"}
-                        </Text>
+                    <Card key={friend.id} className="mb-3 p-4">
+                      <View className="flex-row items-center gap-3">
+                        <Avatar
+                          initials={shortInitials(peerId)}
+                          color={colors.primary}
+                          size={46}
+                        />
+                        <View className="flex-1 gap-0.5">
+                          <Text className="font-bold text-foreground">
+                            {friend.peer?.displayName ??
+                              (isAr
+                                ? `مستخدم ${peerId.slice(0, 8)}`
+                                : `User ${peerId.slice(0, 8)}`)}
+                          </Text>
+                          <Text className="text-xs text-muted">
+                            {friend.peer?.username
+                              ? `@${friend.peer.username}`
+                              : isAr
+                                ? "دائرة خاصة"
+                                : "Private circle"}
+                          </Text>
+                        </View>
+                        <Pill label={isAr ? "متصل" : "Connected"} tone="success" />
                       </View>
-                      <Pill label="Connected" tone="success" />
-                    </View>
+                    </Card>
                   );
                 })
               ) : (
                 <EmptyState
                   icon="people-outline"
-                  title="No friends yet"
-                  description="Search by username to invite someone who helps you stay steady."
+                  title={isAr ? "لا يوجد أصدقاء بعد" : "No friends yet"}
+                  description={
+                    isAr
+                      ? "ابحث باسم المستخدم لدعوة من يعينك على المواظبة."
+                      : "Search by username to invite someone who helps you stay steady."
+                  }
                 />
               )}
             </View>
           </>
         )}
 
-        <View className="rounded-3xl bg-primary p-5">
-          <Text className="text-xl font-bold text-background">A private circle, by design.</Text>
-          <Text className="mt-2 text-sm leading-5 text-background/80">
-            Achievements and activity stay visible only to friends and relevant groups.
+        {/* Privacy Banner */}
+        <View
+          style={{ backgroundColor: colors.primary }}
+          className="rounded-3xl p-5"
+        >
+          <View className="flex-row items-center gap-2.5">
+            <Ionicons name="shield-checkmark-outline" size={20} color={colors.accent} />
+            <Text style={{ color: colors.background }} className="text-lg font-bold">
+              {isAr ? "دائرة خاصة، بالتصميم." : "A private circle, by design."}
+            </Text>
+          </View>
+          <Text
+            style={{ color: colors.background, opacity: 0.85 }}
+            className="mt-2 text-sm leading-6"
+          >
+            {isAr
+              ? "إنجازاتك ونشاطك تظل مرئية فقط لأصدقائك ومجموعاتك ذات الصلة."
+              : "Achievements and activity stay visible only to friends and relevant groups."}
           </Text>
         </View>
       </View>
