@@ -29,49 +29,78 @@ export async function searchUsersByUsername(query: string): Promise<AuthResult<P
   };
 }
 
-export async function sendFriendRequest(requesterId: string, addresseeId: string): Promise<AuthResult<{ id: string }>> {
+export async function sendFriendRequest(_requesterId: string, addresseeId: string): Promise<AuthResult<{ id: string }>> {
   const supabase = getSupabaseClient();
   if (!supabase) return unavailable();
-  if (requesterId === addresseeId) return { data: null, error: "You cannot add yourself as a friend." };
-  const { data, error } = await supabase
-    .from("friendships")
-    .insert({ requester_id: requesterId, addressee_id: addresseeId, status: "pending" })
-    .select("id")
-    .single();
+  const { data, error } = await supabase.rpc("send_friend_request", {
+    target_user_id: addresseeId,
+  });
   if (error) return { data: null, error: safeError(error, "Could not send friend request.") };
-  return { data: { id: data.id }, error: null };
+  return { data: { id: data as string }, error: null };
 }
 
 export async function respondToFriendRequest(
   friendshipId: string,
-  status: Extract<FriendshipStatus, "accepted" | "rejected" | "blocked">,
+  status: Extract<FriendshipStatus, "accepted" | "rejected">,
 ): Promise<AuthResult<true>> {
   const supabase = getSupabaseClient();
   if (!supabase) return unavailable();
-  const { error } = await supabase
-    .from("friendships")
-    .update({ status, updated_at: new Date().toISOString() })
-    .eq("id", friendshipId);
+  const { error } = await supabase.rpc("respond_to_friend_request", {
+    target_friendship_id: friendshipId,
+    response_status: status,
+  });
   if (error) return { data: null, error: safeError(error, "Could not update friend request.") };
   return { data: true, error: null };
 }
 
-export async function listFriendships(userId: string): Promise<AuthResult<Friendship[]>> {
+export async function cancelFriendRequest(friendshipId: string): Promise<AuthResult<true>> {
   const supabase = getSupabaseClient();
   if (!supabase) return unavailable();
-  const { data, error } = await supabase
-    .from("friendships")
-    .select("id, requester_id, addressee_id, status, created_at, updated_at")
-    .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`)
-    .order("updated_at", { ascending: false });
+  const { error } = await supabase.rpc("cancel_friend_request", {
+    target_friendship_id: friendshipId,
+  });
+  if (error) return { data: null, error: safeError(error, "Could not cancel friend request.") };
+  return { data: true, error: null };
+}
+
+export async function removeFriend(friendshipId: string): Promise<AuthResult<true>> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return unavailable();
+  const { error } = await supabase.rpc("remove_friend", {
+    target_friendship_id: friendshipId,
+  });
+  if (error) return { data: null, error: safeError(error, "Could not remove friend.") };
+  return { data: true, error: null };
+}
+
+export async function listFriendships(_userId: string): Promise<AuthResult<Friendship[]>> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return unavailable();
+  const { data, error } = await supabase.rpc("list_my_friendships");
   if (error) return { data: null, error: safeError(error, "Could not load friends.") };
   return {
-    data: (data ?? []).map((row) => ({
-      id: row.id,
+    data: (data ?? []).map((row: {
+      friendship_id: string;
+      requester_id: string;
+      addressee_id: string;
+      status: string;
+      created_at: string;
+      updated_at: string;
+      peer_id: string;
+      peer_username: string;
+      peer_display_name: string;
+      peer_avatar_url: string | null;
+    }) => ({
+      id: row.friendship_id,
       requesterId: row.requester_id,
       addresseeId: row.addressee_id,
       status: row.status as FriendshipStatus,
-      peer: null,
+      peer: {
+        id: row.peer_id,
+        username: row.peer_username,
+        displayName: row.peer_display_name,
+        avatarUrl: row.peer_avatar_url,
+      },
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     })),
