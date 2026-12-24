@@ -105,6 +105,7 @@ export default function AddFriendsScreen() {
     const currentStatus = relationship?.status;
     if (
       !userId ||
+      busyId === target.id ||
       currentStatus === "pending" ||
       currentStatus === "accepted" ||
       currentStatus === "blocked" ||
