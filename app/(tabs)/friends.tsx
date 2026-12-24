@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
 import { Text, View } from "react-native";
 
 import { AppScreen } from "@/components/ui/app-screen";
@@ -57,12 +57,11 @@ export default function FriendsScreen() {
     setLoading(false);
   }, [userId]);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
+  useFocusEffect(
+    useCallback(() => {
       void load();
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [load]);
+    }, [load]),
+  );
 
   const incoming = useMemo(
     () => items.filter((f) => f.status === "pending" && f.addresseeId === userId),
@@ -212,6 +211,7 @@ export default function FriendsScreen() {
                           initials={shortInitials(request.requesterId)}
                           color={colors.primary}
                           size={44}
+                          imageUrl={request.peer?.avatarUrl}
                         />
                         <View className="flex-1">
                           <Text className="font-bold text-foreground">
@@ -318,6 +318,7 @@ export default function FriendsScreen() {
                           initials={shortInitials(peerId)}
                           color={colors.primary}
                           size={46}
+                          imageUrl={friend.peer?.avatarUrl}
                         />
                         <View className="flex-1 gap-0.5">
                           <Text className="font-bold text-foreground">
