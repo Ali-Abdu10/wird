@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { Link } from "expo-router";
 import {
   ActivityIndicator,
@@ -261,11 +262,13 @@ export function Avatar({
   color,
   size = 48,
   online = false,
+  imageUrl,
 }: {
   initials: string;
   color: string;
   size?: number;
   online?: boolean;
+  imageUrl?: string | null;
 }) {
   const colors = useColors();
   return (
@@ -277,11 +280,21 @@ export function Avatar({
         backgroundColor: color,
         alignItems: "center",
         justifyContent: "center",
+        overflow: "hidden",
       }}
     >
-      <Text style={{ fontSize: size * 0.28 }} className="font-bold text-white">
-        {initials}
-      </Text>
+      {imageUrl ? (
+        <Image
+          source={{ uri: imageUrl }}
+          style={{ width: size, height: size, borderRadius: size / 2 }}
+          contentFit="cover"
+          transition={150}
+        />
+      ) : (
+        <Text style={{ fontSize: size * 0.28 }} className="font-bold text-white">
+          {initials}
+        </Text>
+      )}
       {online ? (
         <View
           style={{
