@@ -23,7 +23,7 @@ import { cancelFriendRequest, listFriendships, removeFriend, respondToFriendRequ
 import type { Friendship } from "@/types/domain";
 
 function shortInitials(id: string, displayName?: string | null) {
-  const parts = (displayName ?? "").trim().split(/\\s+/).filter(Boolean);
+  const parts = (displayName ?? "").trim().split(/\s+/).filter(Boolean);
   const initials = parts.length > 1
     ? parts.slice(0, 2).map((part) => Array.from(part)[0] ?? "").join("")
     : Array.from(parts[0] ?? "").slice(0, 2).join("");
