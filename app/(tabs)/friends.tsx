@@ -19,7 +19,7 @@ import {
 import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/lib/auth-provider";
 import { useLocalization } from "@/lib/localization-provider";
-import { listFriendships, respondToFriendRequest } from "@/services/supabase/social";
+import { cancelFriendRequest, listFriendships, removeFriend, respondToFriendRequest } from "@/services/supabase/social";
 import type { Friendship } from "@/types/domain";
 
 function shortInitials(id: string) {
@@ -85,6 +85,24 @@ export default function FriendsScreen() {
       );
     });
   }, [items, query, userId]);
+
+  const removeRelationship = async (id: string, kind: "request" | "friend") => {
+    setBusyId(id);
+    setError(null);
+    setFeedback(null);
+    const result = kind === "request" ? await cancelFriendRequest(id) : await removeFriend(id);
+    setBusyId(null);
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    setFeedback(
+      kind === "request"
+        ? isAr ? "تم إلغاء طلب الصداقة." : "Friend request cancelled."
+        : isAr ? "تمت إزالة الصديق." : "Friend removed.",
+    );
+    await load();
+  };
 
   const respond = async (id: string, status: "accepted" | "rejected") => {
     setBusyId(id);
@@ -269,7 +287,16 @@ export default function FriendsScreen() {
                           {isAr ? "بانتظار القبول" : "Awaiting confirmation"}
                         </Text>
                       </View>
-                      <Pill label={isAr ? "معلّق" : "Pending"} tone="accent" />
+                      <View className="items-end gap-2">
+                        <Pill label={isAr ? "معلّق" : "Pending"} tone="accent" />
+                        <SecondaryButton
+                          title={isAr ? "إلغاء" : "Cancel"}
+                          compact
+                          disabled={busyId === request.id}
+                          loading={busyId === request.id}
+                          onPress={() => void removeRelationship(request.id, "request")}
+                        />
+                      </View>
                     </View>
                   ))}
                 </Card>
@@ -307,7 +334,16 @@ export default function FriendsScreen() {
                                 : "Private circle"}
                           </Text>
                         </View>
-                        <Pill label={isAr ? "متصل" : "Connected"} tone="success" />
+                        <View className="items-end gap-2">
+                          <Pill label={isAr ? "متصل" : "Connected"} tone="success" />
+                          <SecondaryButton
+                            title={isAr ? "إزالة" : "Remove"}
+                            compact
+                            disabled={busyId === friend.id}
+                            loading={busyId === friend.id}
+                            onPress={() => void removeRelationship(friend.id, "friend")}
+                          />
+                        </View>
                       </View>
                     </Card>
                   );
