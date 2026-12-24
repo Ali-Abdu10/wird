@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
 import { AuthGuard } from "@/components/auth-guard";
@@ -41,25 +41,28 @@ export default function AddFriendsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    if (!userId) return;
-    void listFriendships(userId).then((response) => {
-      if (!active || response.error) return;
-      const next: Record<string, { status: FriendshipStatus; canRetry: boolean }> = {};
-      for (const friendship of response.data ?? []) {
-        const peerId = friendship.requesterId === userId
-          ? friendship.addresseeId
-          : friendship.requesterId;
-        next[peerId] = {
-          status: friendship.status,
-          canRetry: friendship.status === "rejected" && friendship.requesterId === userId,
-        };
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      if (userId) {
+        void listFriendships(userId).then((response) => {
+          if (!active || response.error) return;
+          const next: Record<string, { status: FriendshipStatus; canRetry: boolean }> = {};
+          for (const friendship of response.data ?? []) {
+            const peerId = friendship.requesterId === userId
+              ? friendship.addresseeId
+              : friendship.requesterId;
+            next[peerId] = {
+              status: friendship.status,
+              canRetry: friendship.status === "rejected" && friendship.requesterId === userId,
+            };
+          }
+          setRelationshipStatus(next);
+        });
       }
-      setRelationshipStatus(next);
-    });
-    return () => { active = false; };
-  }, [userId]);
+      return () => { active = false; };
+    }, [userId]),
+  );
 
   useEffect(() => {
     let active = true;
