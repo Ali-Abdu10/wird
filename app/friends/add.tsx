@@ -93,7 +93,8 @@ export default function AddFriendsScreen() {
   }, [query]);
 
   const send = async (target: PublicUserSummary) => {
-    if (!userId || relationshipStatus[target.id]) return;
+    const currentStatus = relationshipStatus[target.id];
+    if (!userId || currentStatus === "pending" || currentStatus === "accepted" || currentStatus === "blocked") return;
     setBusyId(target.id);
     setError(null);
     setFeedback(null);
@@ -197,6 +198,7 @@ export default function AddFriendsScreen() {
                         initials={initials}
                         color={colors.primary}
                         size={46}
+                        imageUrl={user.avatarUrl}
                       />
                       <View className="flex-1">
                         <Text className="font-bold text-foreground">
