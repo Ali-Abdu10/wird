@@ -17,7 +17,7 @@ import { updatePassword } from "@/services/supabase/auth";
 
 export default function ResetPasswordScreen() {
   const { session, status, logout } = useAuth();
-  const { language } = useLocalization();
+  const { language, t } = useLocalization();
   const isAr = language === "ar";
   const colors = useColors();
 
@@ -68,18 +68,12 @@ export default function ResetPasswordScreen() {
   const submit = async () => {
     if (!validatePassword(password)) {
       setIsError(true);
-      setMessage(
-        isAr
-          ? "استخدم 8 أحرف على الأقل تتضمن حرفاً ورقماً."
-          : "Use at least 8 characters with a letter and a number.",
-      );
+      setMessage(t("validation.password"));
       return;
     }
     if (password !== confirmation) {
       setIsError(true);
-      setMessage(
-        isAr ? "كلمتا المرور غير متطابقتين." : "Passwords do not match.",
-      );
+      setMessage(t("validation.passwordMatch"));
       return;
     }
     setLoading(true);

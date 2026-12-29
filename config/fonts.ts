@@ -1,10 +1,15 @@
+import { AmiriQuran_400Regular } from "@expo-google-fonts/amiri-quran";
+
 export const fontFamilies = {
   sans: "System",
   arabic: "System",
+  quran: "AmiriQuran_400Regular",
 } as const;
 
 /**
- * Arabic font assets can be registered here when a licensed font is selected.
- * Phase 1 intentionally ships no unverified font asset.
+ * Bundled licensed Quran typeface (Amiri Quran, MIT AND OFL-1.1).
+ * Loaded offline from @expo-google-fonts/amiri-quran via expo-font.
  */
-export const fontAssets = {} as const;
+export const fontAssets = {
+  AmiriQuran_400Regular,
+} as const;

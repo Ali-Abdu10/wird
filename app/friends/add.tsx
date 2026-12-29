@@ -200,8 +200,7 @@ export default function AddFriendsScreen() {
           ) : (
             <View className="gap-3">
               {results.map((user) => {
-                const initials =
-                  user.displayName.slice(0, 2).toUpperCase() || "U";
+                const initials = shortInitials(user.id, user.displayName);
                 const relationship = relationshipStatus[user.id];
                 const status = relationship?.status;
                 const isUnavailable =

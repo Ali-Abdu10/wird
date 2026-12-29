@@ -1,9 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
 import { AppScreen } from "@/components/ui/app-screen";
 import {
+  Avatar,
   Card,
   EmptyState,
   Pill,
@@ -13,14 +15,15 @@ import {
 } from "@/components/ui/wird-ui";
 import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/lib/auth-provider";
+import { shortInitials } from "@/lib/format";
 import { useLocalization } from "@/lib/localization-provider";
-import { listActivityEvents } from "@/services/supabase/notifications";
+import { formatActivitySummary } from "@/lib/localized-events";
+import { listActivityEvents, subscribeToActivity } from "@/services/supabase/notifications";
 import type { ActivityItem } from "@/types/domain";
 
 export default function ActivityScreen() {
   const { session } = useAuth();
-  const { language } = useLocalization();
-  const isAr = language === "ar";
+  const { language, t } = useLocalization();
   const colors = useColors();
   const userId = session?.user?.id ?? "";
 
@@ -29,7 +32,6 @@ export default function ActivityScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
     setError(null);
     const result = await listActivityEvents(50);
     if (result.error) {
@@ -41,11 +43,16 @@ export default function ActivityScreen() {
     setLoading(false);
   }, []);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
+  useFocusEffect(
+    useCallback(() => {
       void load();
-    }, 0);
-    return () => clearTimeout(timer);
+    }, [load]),
+  );
+
+  useEffect(() => {
+    return subscribeToActivity(() => {
+      void load();
+    });
   }, [load]);
 
   return (
@@ -53,15 +60,13 @@ export default function ActivityScreen() {
       <View className="gap-6">
         <View className="gap-1.5">
           <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
-            {isAr ? "وتيرتك" : "Your rhythm"}
+            {t("activity.eyebrow")}
           </Text>
           <Text className="text-3xl font-bold text-foreground">
-            {isAr ? "النشاط" : "Activity"}
+            {t("activity.title")}
           </Text>
           <Text className="text-sm leading-6 text-muted">
-            {isAr
-              ? "سجل موثّق لك ولمجموعاتك الخاصة."
-              : "Verified activity across you and your private reading groups."}
+            {t("activity.subtitle")}
           </Text>
         </View>
 
@@ -69,7 +74,7 @@ export default function ActivityScreen() {
           <Card className="gap-3 border-error/30 bg-error/10 p-4">
             <Text className="text-sm leading-5 text-error">{error}</Text>
             <SecondaryButton
-              title={isAr ? "إعادة المحاولة" : "Retry"}
+              title={t("common.retry")}
               compact
               onPress={() => void load()}
             />
@@ -93,58 +98,71 @@ export default function ActivityScreen() {
           </View>
         ) : events.length > 0 ? (
           <View>
-            <SectionHeader
-              title={isAr ? "أحدث الإنجازات" : "Recent events"}
-            />
+            <SectionHeader title={t("activity.recent")} />
             <Card variant="elevated" className="gap-1 p-4">
-              {events.map((event, idx) => (
-                <View
-                  key={event.id}
-                  style={
-                    idx > 0
-                      ? { borderTopWidth: 1, borderTopColor: colors.border }
-                      : undefined
-                  }
-                  className="flex-row items-center gap-3 py-3.5"
-                >
+              {events.map((event, idx) => {
+                const isSelf = event.userId === userId;
+                const actorName = isSelf
+                  ? t("common.you")
+                  : event.displayName ?? `Member ${event.userId.slice(0, 8)}`;
+                const isMilestone = event.action === "streak_milestone";
+                return (
                   <View
-                    style={{ backgroundColor: `${colors.primary}16` }}
-                    className="h-10 w-10 items-center justify-center rounded-2xl"
+                    key={event.id}
+                    style={
+                      idx > 0
+                        ? { borderTopWidth: 1, borderTopColor: colors.border }
+                        : undefined
+                    }
+                    className="flex-row items-center gap-3 py-3.5"
                   >
-                    <Ionicons
-                      name="checkmark-circle-outline"
-                      size={20}
-                      color={colors.primary}
+                    {event.displayName ? (
+                      <Avatar
+                        initials={shortInitials(event.userId, event.displayName)}
+                        color={isMilestone ? colors.accent : colors.primary}
+                        size={40}
+                        imageUrl={event.avatarUrl}
+                      />
+                    ) : (
+                      <View
+                        style={{
+                          backgroundColor: isMilestone
+                            ? `${colors.accent}22`
+                            : `${colors.primary}16`,
+                        }}
+                        className="h-10 w-10 items-center justify-center rounded-2xl"
+                      >
+                        <Ionicons
+                          name={isMilestone ? "flame" : "checkmark-circle-outline"}
+                          size={20}
+                          color={isMilestone ? colors.accent : colors.primary}
+                        />
+                      </View>
+                    )}
+                    <View className="flex-1 gap-0.5">
+                      <Text className="text-sm font-bold text-foreground">{actorName}</Text>
+                      <Text className="text-xs leading-4 text-muted">
+                        {formatActivitySummary(event, language)}
+                      </Text>
+                    </View>
+                    <Pill
+                      label={
+                        isMilestone && event.metadata?.days
+                          ? t("activity.milestoneBadge", { days: event.metadata.days })
+                          : event.createdAt.slice(0, 10)
+                      }
+                      tone={isMilestone ? "accent" : "neutral"}
                     />
                   </View>
-                  <View className="flex-1 gap-0.5">
-                    <Text className="text-sm font-bold text-foreground">
-                      {event.userId === userId
-                        ? isAr
-                          ? "أنت"
-                          : "You"
-                        : isAr
-                          ? `عضو ${event.userId.slice(0, 8)}`
-                          : `Member ${event.userId.slice(0, 8)}`}
-                    </Text>
-                    <Text className="text-xs leading-4 text-muted">
-                      {event.summary}
-                    </Text>
-                  </View>
-                  <Pill label={event.createdAt.slice(0, 10)} tone="neutral" />
-                </View>
-              ))}
+                );
+              })}
             </Card>
           </View>
         ) : (
           <EmptyState
             icon="calendar-outline"
-            title={isAr ? "لا يوجد نشاط بعد" : "No activity yet"}
-            description={
-              isAr
-                ? "أتمّ وِردك اليومي في إحدى مجموعاتك ليبدأ سجلك بالظهور هنا."
-                : "Complete a daily wird in one of your groups to start building your timeline."
-            }
+            title={t("activity.emptyTitle")}
+            description={t("activity.emptyBody")}
           />
         )}
       </View>

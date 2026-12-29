@@ -15,7 +15,7 @@ const logoIcon = require("@/assets/images/wird-logo-mark.png");
 
 export default function LoginScreen() {
   const { consumeIntendedRoute } = useAuth();
-  const { language } = useLocalization();
+  const { language, t } = useLocalization();
   const isAr = language === "ar";
   const colors = useColors();
 
@@ -28,11 +28,7 @@ export default function LoginScreen() {
   const submit = async () => {
     setMessage("");
     if (!validateEmail(email) || !password) {
-      setMessage(
-        isAr
-          ? "أدخل بريداً إلكترونياً صحيحاً وكلمة المرور."
-          : "Enter a valid email and password.",
-      );
+      setMessage(t("validation.loginRequired"));
       return;
     }
     setLoading(true);

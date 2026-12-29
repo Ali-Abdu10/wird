@@ -1,5 +1,6 @@
 import "@/global.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -7,9 +8,11 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 import { Platform } from "react-native";
 import "@/lib/_core/nativewind-pressable";
+import { fontAssets } from "@/config/fonts";
 import { ThemeProvider } from "@/lib/theme-provider";
 import { LocalizationProvider } from "@/lib/localization-provider";
 import { AuthProvider } from "@/lib/auth-provider";
+import { configureForegroundNotificationHandler } from "@/services/notifications/local-reminders";
 import {
   SafeAreaFrameContext,
   SafeAreaInsetsContext,
@@ -29,6 +32,7 @@ export const unstable_settings = {
 };
 
 export default function RootLayout() {
+  useFonts(fontAssets);
   const initialInsets = initialWindowMetrics?.insets ?? DEFAULT_WEB_INSETS;
   const initialFrame = initialWindowMetrics?.frame ?? DEFAULT_WEB_FRAME;
 
@@ -38,6 +42,7 @@ export default function RootLayout() {
   // Initialize Manus runtime for cookie injection from parent container
   useEffect(() => {
     initManusRuntime();
+    configureForegroundNotificationHandler();
   }, []);
 
   const handleSafeAreaUpdate = useCallback((metrics: Metrics) => {
@@ -94,6 +99,7 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="quran" />
             <Stack.Screen name="notifications" />
+            <Stack.Screen name="notification-settings" />
           </Stack>
           <StatusBar style="auto" />
         </QueryClientProvider>

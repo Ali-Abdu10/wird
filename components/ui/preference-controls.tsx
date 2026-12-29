@@ -1,27 +1,24 @@
-import { Pressable, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 
 import { useColors } from "@/hooks/use-colors";
 import { useLocalization } from "@/lib/localization-provider";
 import { useThemeContext, type ThemePreference } from "@/lib/theme-provider";
 
 export function PreferenceControls() {
-  const { language, setLanguage } = useLocalization();
+  const { language, setLanguage, needsRestart, t } = useLocalization();
   const { themePreference, setThemePreference } = useThemeContext();
   const colors = useColors();
-  const isAr = language === "ar";
 
   const themeOptions: { value: ThemePreference; label: string }[] = [
-    { value: "system", label: isAr ? "النظام" : "System" },
-    { value: "light", label: isAr ? "فاتح" : "Light" },
-    { value: "dark", label: isAr ? "داكن" : "Dark" },
+    { value: "system", label: t("common.themeSystem") },
+    { value: "light", label: t("common.themeLight") },
+    { value: "dark", label: t("common.themeDark") },
   ];
 
   return (
     <View className="gap-5">
       <View className="gap-2.5">
-        <Text className="text-sm font-bold text-foreground">
-          {isAr ? "اللغة" : "Language"}
-        </Text>
+        <Text className="text-sm font-bold text-foreground">{t("common.language")}</Text>
         <View
           style={{ backgroundColor: colors.surfaceMuted }}
           className="flex-row gap-1.5 rounded-2xl p-1.5"
@@ -37,12 +34,13 @@ export function PreferenceControls() {
             onPress={() => setLanguage("ar")}
           />
         </View>
+        {needsRestart && Platform.OS !== "web" ? (
+          <Text className="text-xs leading-5 text-primary">{t("common.rtlRestartNotice")}</Text>
+        ) : null}
       </View>
 
       <View className="gap-2.5">
-        <Text className="text-sm font-bold text-foreground">
-          {isAr ? "المظهر" : "Appearance"}
-        </Text>
+        <Text className="text-sm font-bold text-foreground">{t("common.appearance")}</Text>
         <View
           style={{ backgroundColor: colors.surfaceMuted }}
           className="flex-row gap-1.5 rounded-2xl p-1.5"

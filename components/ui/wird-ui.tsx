@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { Link } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Animated,
   Platform,
   Pressable,
   Text,
@@ -59,18 +60,23 @@ export function IconButton({
   accessibilityLabel,
   filled = false,
   disabled = false,
+  badgeCount = 0,
 }: {
   icon: IconName;
   onPress?: () => void;
   accessibilityLabel: string;
   filled?: boolean;
   disabled?: boolean;
+  badgeCount?: number;
 }) {
   const colors = useColors();
+  const showBadge = badgeCount > 0;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={
+        showBadge ? `${accessibilityLabel} (${badgeCount})` : accessibilityLabel
+      }
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
@@ -92,6 +98,28 @@ export function IconButton({
         size={21}
         color={filled ? colors.background : colors.foreground}
       />
+      {showBadge ? (
+        <View
+          style={{
+            position: "absolute",
+            top: -2,
+            right: -2,
+            minWidth: 18,
+            height: 18,
+            borderRadius: 9,
+            paddingHorizontal: 4,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: colors.accent,
+            borderWidth: 1.5,
+            borderColor: colors.background,
+          }}
+        >
+          <Text style={{ color: "#131A18", fontSize: 10, fontWeight: "700" }}>
+            {badgeCount > 99 ? "99+" : badgeCount}
+          </Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -469,14 +497,41 @@ export function Skeleton({
   style?: ViewStyle;
 }) {
   const colors = useColors();
+  const [opacity] = useState(() => new Animated.Value(0.55));
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, {
+          toValue: 1,
+          duration: 850,
+          useNativeDriver: true,
+        }),
+        Animated.timing(opacity, {
+          toValue: 0.45,
+          duration: 850,
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    animation.start();
+    return () => {
+      mountedRef.current = false;
+      animation.stop();
+    };
+  }, [opacity]);
+
   return (
-    <View
+    <Animated.View
       style={[
         {
           height,
           width,
           borderRadius,
           backgroundColor: colors.surfaceMuted,
+          opacity,
         },
         style,
       ]}
