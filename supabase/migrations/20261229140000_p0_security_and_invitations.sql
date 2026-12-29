@@ -711,6 +711,64 @@ begin
 end;
 $$;
 
+-- Require an active shared wird plan (effective_date <= group's server-computed today)
+-- before allowing a member to record today's completion.
+create or replace function public.record_wird_completion(target_group_id uuid)
+returns public.wird_completions
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  caller_id uuid := auth.uid();
+  grp_tz text;
+  server_today date;
+  inserted_row public.wird_completions;
+begin
+  if caller_id is null then
+    raise exception 'authentication required';
+  end if;
+
+  if not public.is_group_member(target_group_id, caller_id) then
+    raise exception 'not a member of this group';
+  end if;
+
+  select g.timezone into grp_tz
+  from public.groups g
+  where g.id = target_group_id;
+
+  if grp_tz is null then
+    raise exception 'group not found';
+  end if;
+
+  -- Compute today's date strictly on the server in the group's timezone.
+  server_today := (pg_catalog.now() at time zone grp_tz)::date;
+
+  if not exists (
+    select 1
+    from public.group_wird_plans p
+    where p.group_id = target_group_id
+      and p.effective_date <= server_today
+  ) then
+    raise exception 'no active wird plan for today';
+  end if;
+
+  insert into public.wird_completions (group_id, user_id, wird_date, completed_at)
+  values (target_group_id, caller_id, server_today, pg_catalog.now())
+  on conflict (group_id, user_id, wird_date) do nothing
+  returning * into inserted_row;
+
+  if inserted_row.id is null then
+    raise exception 'wird already completed for today';
+  end if;
+
+  insert into public.activity_events (user_id, group_id, action, summary)
+  values (caller_id, target_group_id, 'wird_completed', 'Completed today''s wird.');
+
+  return inserted_row;
+end;
+$$;
+
 -- ============================================================================
 -- 4. Friendship security hardening (blocked_by, block/unblock, cooldown)
 -- ============================================================================
@@ -1011,6 +1069,7 @@ revoke all on function public.respond_to_group_invitation(uuid, text) from publi
 revoke all on function public.cancel_group_invitation(uuid) from public, anon;
 revoke all on function public.list_my_group_invitations() from public, anon;
 revoke all on function public.create_group_wird_plan(uuid, text, integer, text, date) from public, anon;
+revoke all on function public.record_wird_completion(uuid) from public, anon;
 revoke all on function public.list_my_friendships() from public, anon;
 revoke all on function public.search_users_by_username(text) from public, anon;
 revoke all on function public.send_friend_request(uuid) from public, anon;
@@ -1026,6 +1085,7 @@ grant execute on function public.respond_to_group_invitation(uuid, text) to auth
 grant execute on function public.cancel_group_invitation(uuid) to authenticated;
 grant execute on function public.list_my_group_invitations() to authenticated;
 grant execute on function public.create_group_wird_plan(uuid, text, integer, text, date) to authenticated;
+grant execute on function public.record_wird_completion(uuid) to authenticated;
 grant execute on function public.list_my_friendships() to authenticated;
 grant execute on function public.search_users_by_username(text) to authenticated;
 grant execute on function public.send_friend_request(uuid) to authenticated;

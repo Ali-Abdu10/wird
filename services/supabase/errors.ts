@@ -80,6 +80,7 @@ const KNOWN_ERROR_RULES: ReadonlyArray<readonly [RegExp, string]> = [
   [/invalid target amount/i, "Please enter a valid target amount for the selected unit."],
   [/invalid start reference/i, "Start reference must be 80 characters or fewer."],
   [/effective_date cannot be in the past/i, "A wird plan cannot start on a past date."],
+  [/no active wird plan for today/i, "This group does not have an active wird plan for today yet."],
   [/wird already completed for today/i, "Your wird is already recorded for today."],
 ];
 

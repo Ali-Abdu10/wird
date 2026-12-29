@@ -30,6 +30,9 @@ describe("safeError", () => {
     expect(safeError({ message: "effective_date cannot be in the past" })).toBe(
       "A wird plan cannot start on a past date.",
     );
+    expect(safeError({ message: "no active wird plan for today" })).toBe(
+      "This group does not have an active wird plan for today yet.",
+    );
     expect(safeError({ message: "wird already completed for today" })).toBe(
       "Your wird is already recorded for today.",
     );
