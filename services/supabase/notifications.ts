@@ -1,15 +1,7 @@
 import type { AuthResult } from "@/services/supabase/auth";
 import { getSupabaseClient } from "@/services/supabase/client";
+import { safeError, unavailable } from "@/services/supabase/errors";
 import type { ActivityItem, AppNotification, NotificationKind } from "@/types/domain";
-
-function unavailable<T>(): AuthResult<T> {
-  return { data: null, error: "Supabase is not configured. Add the authorized development environment first." };
-}
-
-function safeError(error: unknown, fallback: string): string {
-  if (error instanceof Error && error.message) return error.message;
-  return fallback;
-}
 
 export async function listNotifications(userId: string): Promise<AuthResult<AppNotification[]>> {
   const supabase = getSupabaseClient();

@@ -51,6 +51,22 @@ export type GroupMember = {
   profile: PublicUserSummary | null;
 };
 
+export type GroupInvitationStatus = "pending" | "accepted" | "declined" | "cancelled";
+
+export type GroupInvitation = {
+  id: string;
+  groupId: string;
+  groupName: string;
+  groupDescription: string | null;
+  groupTimezone: string;
+  inviter: PublicUserSummary;
+  invitee: PublicUserSummary;
+  status: GroupInvitationStatus;
+  createdAt: string;
+  updatedAt: string;
+  respondedAt: string | null;
+};
+
 // Phase 5 — Quran Reader & Shared Wird
 export type WirdUnitType = "pages" | "juz" | "ayahs" | "surah";
 
