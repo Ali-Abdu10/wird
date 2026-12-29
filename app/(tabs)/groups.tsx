@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Link } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { Link, useFocusEffect } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
 import { Modal, Text, View } from "react-native";
 
 import { AppScreen } from "@/components/ui/app-screen";
@@ -17,9 +17,15 @@ import {
 } from "@/components/ui/wird-ui";
 import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/lib/auth-provider";
+import { shortInitials } from "@/lib/format";
 import { useLocalization } from "@/lib/localization-provider";
-import { createGroup, listMyGroups } from "@/services/supabase/social";
-import type { Group } from "@/types/domain";
+import {
+  createGroup,
+  listMyGroupInvitations,
+  listMyGroups,
+  respondToGroupInvitation,
+} from "@/services/supabase/social";
+import type { Group, GroupInvitation } from "@/types/domain";
 
 export default function GroupsScreen() {
   const { session, profile } = useAuth();
@@ -29,32 +35,72 @@ export default function GroupsScreen() {
   const userId = session?.user?.id ?? "";
 
   const [groups, setGroups] = useState<Group[]>([]);
+  const [invitations, setInvitations] = useState<GroupInvitation[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [creating, setCreating] = useState(false);
+  const [busyInviteId, setBusyInviteId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
     setError(null);
-    const result = await listMyGroups();
-    if (result.error) {
-      setError(result.error);
+    const [groupsRes, invitesRes] = await Promise.all([
+      listMyGroups(),
+      listMyGroupInvitations(),
+    ]);
+    if (groupsRes.error) {
+      setError(groupsRes.error);
       setGroups([]);
     } else {
-      setGroups(result.data ?? []);
+      setGroups(groupsRes.data ?? []);
+    }
+    if (!invitesRes.error) {
+      setInvitations(invitesRes.data ?? []);
     }
     setLoading(false);
   }, []);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
+  useFocusEffect(
+    useCallback(() => {
       void load();
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [load]);
+    }, [load]),
+  );
+
+  const incomingInvites = useMemo(
+    () =>
+      invitations.filter(
+        (inv) => inv.status === "pending" && inv.invitee.id === userId,
+      ),
+    [invitations, userId],
+  );
+
+  const handleRespondInvite = async (
+    invitationId: string,
+    status: "accepted" | "declined",
+  ) => {
+    setBusyInviteId(invitationId);
+    setError(null);
+    setFeedback(null);
+    const result = await respondToGroupInvitation(invitationId, status);
+    setBusyInviteId(null);
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    setFeedback(
+      status === "accepted"
+        ? isAr
+          ? "تم قبول الدعوة والانضمام إلى المجموعة."
+          : "Invitation accepted. You joined the group."
+        : isAr
+          ? "تم رفض الدعوة."
+          : "Invitation declined.",
+    );
+    await load();
+  };
 
   const handleCreate = async () => {
     const trimmed = name.trim();
@@ -69,10 +115,10 @@ export default function GroupsScreen() {
     if (!userId) return;
     setCreating(true);
     setError(null);
+    setFeedback(null);
     const result = await createGroup({
       name: trimmed,
       description: description.trim() || undefined,
-      creatorId: userId,
       timezone: profile?.timezone ?? "UTC",
     });
     setCreating(false);
@@ -153,6 +199,13 @@ export default function GroupsScreen() {
           </Text>
         </View>
 
+        {feedback ? (
+          <View className="flex-row items-center gap-2 rounded-2xl bg-success/10 p-3.5">
+            <Ionicons name="checkmark-circle" size={18} color={colors.success} />
+            <Text className="flex-1 text-sm font-bold text-success">{feedback}</Text>
+          </View>
+        ) : null}
+
         {/* Error State */}
         {error ? (
           <Card className="gap-3 border-error/30 bg-error/10 p-4">
@@ -178,76 +231,139 @@ export default function GroupsScreen() {
                 </View>
               </View>
             </Card>
-            <Card className="gap-3 p-4">
-              <View className="flex-row items-center gap-3">
-                <Skeleton height={48} width={48} borderRadius={24} />
-                <View className="flex-1 gap-2">
-                  <Skeleton height={16} width="45%" />
-                  <Skeleton height={12} width="65%" />
-                </View>
-              </View>
-            </Card>
           </View>
         ) : (
-          <View>
-            <SectionHeader
-              title={
-                isAr
-                  ? `${groups.length} مجموعات نشطة`
-                  : `${groups.length} active groups`
-              }
-            />
-            {groups.length > 0 ? (
-              groups.map((group) => (
-                <Link
-                  key={group.id}
-                  href={`/group/${group.id}` as never}
-                  className="mb-3"
-                >
-                  <Card variant="elevated" className="w-full p-4">
-                    <View className="flex-row items-center gap-3">
-                      <Avatar
-                        initials={group.name.slice(0, 2).toUpperCase()}
-                        color={colors.primary}
-                        size={48}
-                      />
-                      <View className="flex-1 gap-0.5">
-                        <Text className="text-base font-bold text-foreground">
-                          {group.name}
-                        </Text>
-                        <Text className="text-xs leading-4 text-muted">
-                          {group.description ||
-                            (isAr
-                              ? `المنطقة الزمنية: ${group.timezone}`
-                              : `Timezone: ${group.timezone}`)}
-                        </Text>
-                      </View>
-                      <View className="items-end gap-1.5">
-                        <Pill label={isAr ? "خاصة" : "Private"} tone="primary" />
-                        <Ionicons
-                          name={isRTL ? "chevron-back" : "chevron-forward"}
-                          size={16}
-                          color={colors.muted}
+          <>
+            {incomingInvites.length > 0 ? (
+              <View>
+                <SectionHeader
+                  title={
+                    isAr
+                      ? `دعوات المجموعات (${incomingInvites.length})`
+                      : `Group invitations (${incomingInvites.length})`
+                  }
+                />
+                <Card variant="elevated" className="gap-4 p-4">
+                  {incomingInvites.map((invite, idx) => (
+                    <View
+                      key={invite.id}
+                      style={
+                        idx > 0
+                          ? {
+                              borderTopWidth: 1,
+                              borderTopColor: colors.border,
+                              paddingTop: 14,
+                            }
+                          : undefined
+                      }
+                      className="gap-3"
+                    >
+                      <View className="flex-row items-center gap-3">
+                        <Avatar
+                          initials={shortInitials(invite.groupId, invite.groupName)}
+                          color={colors.accent}
+                          size={44}
                         />
+                        <View className="flex-1 gap-0.5">
+                          <Text className="font-bold text-foreground">
+                            {invite.groupName}
+                          </Text>
+                          <Text className="text-xs text-muted">
+                            {isAr
+                              ? `دعوة من ${invite.inviter.displayName}`
+                              : `Invited by ${invite.inviter.displayName}`}
+                          </Text>
+                        </View>
+                      </View>
+                      <View className="flex-row gap-2">
+                        <View className="flex-1">
+                          <PrimaryButton
+                            title={isAr ? "قبول" : "Accept"}
+                            compact
+                            loading={busyInviteId === invite.id}
+                            disabled={busyInviteId === invite.id}
+                            onPress={() =>
+                              void handleRespondInvite(invite.id, "accepted")
+                            }
+                          />
+                        </View>
+                        <View className="flex-1">
+                          <SecondaryButton
+                            title={isAr ? "رفض" : "Decline"}
+                            compact
+                            disabled={busyInviteId === invite.id}
+                            onPress={() =>
+                              void handleRespondInvite(invite.id, "declined")
+                            }
+                          />
+                        </View>
                       </View>
                     </View>
-                  </Card>
-                </Link>
-              ))
-            ) : (
-              <EmptyState
-                icon="people-circle-outline"
-                title={isAr ? "لا توجد مجموعات بعد" : "No groups yet"}
-                description={
+                  ))}
+                </Card>
+              </View>
+            ) : null}
+
+            <View>
+              <SectionHeader
+                title={
                   isAr
-                    ? "أنشئ مجموعة خاصة لمشاركة وردك اليومي مع من تثق بهم."
-                    : "Create a private group to share a daily Quran wird with people you trust."
+                    ? `${groups.length} مجموعات نشطة`
+                    : `${groups.length} active groups`
                 }
-                actionLabel={isAr ? "إنشاء أول مجموعة" : "Create your first group"}
-                onAction={() => setShowCreate(true)}
               />
-            )}
-          </View>
+              {groups.length > 0 ? (
+                groups.map((group) => (
+                  <Link
+                    key={group.id}
+                    href={`/group/${group.id}` as never}
+                    className="mb-3"
+                  >
+                    <Card variant="elevated" className="w-full p-4">
+                      <View className="flex-row items-center gap-3">
+                        <Avatar
+                          initials={shortInitials(group.id, group.name)}
+                          color={colors.primary}
+                          size={48}
+                        />
+                        <View className="flex-1 gap-0.5">
+                          <Text className="text-base font-bold text-foreground">
+                            {group.name}
+                          </Text>
+                          <Text className="text-xs leading-4 text-muted">
+                            {group.description ||
+                              (isAr
+                                ? `المنطقة الزمنية: ${group.timezone}`
+                                : `Timezone: ${group.timezone}`)}
+                          </Text>
+                        </View>
+                        <View className="items-end gap-1.5">
+                          <Pill label={isAr ? "خاصة" : "Private"} tone="primary" />
+                          <Ionicons
+                            name={isRTL ? "chevron-back" : "chevron-forward"}
+                            size={16}
+                            color={colors.muted}
+                          />
+                        </View>
+                      </View>
+                    </Card>
+                  </Link>
+                ))
+              ) : (
+                <EmptyState
+                  icon="people-circle-outline"
+                  title={isAr ? "لا توجد مجموعات بعد" : "No groups yet"}
+                  description={
+                    isAr
+                      ? "أنشئ مجموعة خاصة لمشاركة وردك اليومي مع من تثق بهم."
+                      : "Create a private group to share a daily Quran wird with people you trust."
+                  }
+                  actionLabel={isAr ? "إنشاء أول مجموعة" : "Create your first group"}
+                  onAction={() => setShowCreate(true)}
+                />
+              )}
+            </View>
+          </>
         )}
       </View>
 

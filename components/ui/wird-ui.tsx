@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { Link } from "expo-router";
+import { useState } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -271,6 +272,8 @@ export function Avatar({
   imageUrl?: string | null;
 }) {
   const colors = useColors();
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const showImage = Boolean(imageUrl && failedUrl !== imageUrl);
   return (
     <View
       style={{
@@ -283,12 +286,13 @@ export function Avatar({
         overflow: "hidden",
       }}
     >
-      {imageUrl ? (
+      {showImage ? (
         <Image
-          source={{ uri: imageUrl }}
+          source={{ uri: imageUrl! }}
           style={{ width: size, height: size, borderRadius: size / 2 }}
           contentFit="cover"
           transition={150}
+          onError={() => setFailedUrl(imageUrl ?? null)}
         />
       ) : (
         <Text style={{ fontSize: size * 0.28 }} className="font-bold text-white">
@@ -434,17 +438,21 @@ export function EmptyState({
 
 export function InputField({
   label,
+  rightAccessory,
   ...props
-}: TextInputProps & { label: string }) {
+}: TextInputProps & { label: string; rightAccessory?: React.ReactNode }) {
   const colors = useColors();
   return (
     <View className="gap-2">
       <Text className="text-sm font-bold text-foreground">{label}</Text>
-      <TextInput
-        {...props}
-        placeholderTextColor={colors.muted}
-        className="min-h-[52px] rounded-2xl border border-border bg-surface px-4 text-base text-foreground"
-      />
+      <View className="min-h-[52px] flex-row items-center rounded-2xl border border-border bg-surface px-4">
+        <TextInput
+          {...props}
+          placeholderTextColor={colors.muted}
+          className="min-h-[52px] flex-1 text-base text-foreground"
+        />
+        {rightAccessory}
+      </View>
     </View>
   );
 }

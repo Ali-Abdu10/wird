@@ -18,17 +18,10 @@ import {
 } from "@/components/ui/wird-ui";
 import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/lib/auth-provider";
+import { shortInitials } from "@/lib/format";
 import { useLocalization } from "@/lib/localization-provider";
 import { cancelFriendRequest, listFriendships, removeFriend, respondToFriendRequest } from "@/services/supabase/social";
 import type { Friendship } from "@/types/domain";
-
-function shortInitials(id: string, displayName?: string | null) {
-  const parts = (displayName ?? "").trim().split(/\s+/).filter(Boolean);
-  const initials = parts.length > 1
-    ? parts.slice(0, 2).map((part) => Array.from(part)[0] ?? "").join("")
-    : Array.from(parts[0] ?? "").slice(0, 2).join("");
-  return initials.toUpperCase() || id.replace(/[^a-zA-Z0-9]/g, "").slice(0, 2).toUpperCase() || "FR";
-}
 
 export default function FriendsScreen() {
   const { session } = useAuth();

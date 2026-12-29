@@ -4,29 +4,53 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { AppScreen } from "@/components/ui/app-screen";
-import { PrimaryButton, SecondaryButton } from "@/components/ui/wird-ui";
+import { InputField, PrimaryButton, SecondaryButton } from "@/components/ui/wird-ui";
+import { validateEmail } from "@/features/auth/validation";
 import { useColors } from "@/hooks/use-colors";
 import { useLocalization } from "@/lib/localization-provider";
 import { resendVerification } from "@/services/supabase/auth";
 
 export default function VerifyScreen() {
-  const { email = "your email" } = useLocalSearchParams<{ email?: string }>();
+  const params = useLocalSearchParams<{ email?: string }>();
+  const initialEmail =
+    typeof params.email === "string" ? params.email.trim() : "";
   const { language } = useLocalization();
   const isAr = language === "ar";
   const colors = useColors();
 
+  const [emailInput, setEmailInput] = useState(initialEmail);
   const [message, setMessage] = useState("");
+  const [isError, setIsError] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  const resolvedEmail = emailInput.trim();
+  const hasValidEmail = validateEmail(resolvedEmail);
+
   const resend = async () => {
+    if (!hasValidEmail || loading) {
+      setIsError(true);
+      setMessage(
+        isAr
+          ? "أدخل بريدًا إلكترونيًا صالحًا لإعادة إرسال رابط التحقق."
+          : "Enter a valid email address to resend the verification link.",
+      );
+      return;
+    }
     setLoading(true);
-    const result = await resendVerification(email);
+    setMessage("");
+    setIsError(false);
+    const result = await resendVerification(resolvedEmail);
     setLoading(false);
+    if (result.error) {
+      setIsError(true);
+      setMessage(result.error);
+      return;
+    }
+    setIsError(false);
     setMessage(
-      result.error ??
-        (isAr
-          ? "تم إرسال رابط تحقق جديد إلى بريدك الإلكتروني."
-          : "A new verification email has been requested."),
+      isAr
+        ? "تم إرسال رابط تحقق جديد إلى بريدك الإلكتروني."
+        : "A new verification email has been requested.",
     );
   };
 
@@ -48,14 +72,33 @@ export default function VerifyScreen() {
             {isAr ? "تحقق من بريدك." : "Check your inbox."}
           </Text>
           <Text className="text-base leading-7 text-muted">
-            {isAr
-              ? `أرسلنا رابط تحقق إلى ${email}. أكّد بريدك الإلكتروني قبل الدخول إلى مساحتك الخاصة في وِرد.`
-              : `We sent a verification link to ${email}. Confirm your email before entering your private WIRD space.`}
+            {initialEmail
+              ? isAr
+                ? `أرسلنا رابط تحقق إلى ${initialEmail}. أكّد بريدك الإلكتروني قبل الدخول إلى مساحتك الخاصة في وِرد.`
+                : `We sent a verification link to ${initialEmail}. Confirm your email before entering your private WIRD space.`
+              : isAr
+                ? "أدخل بريدك الإلكتروني المسجّل لإعادة إرسال رابط التحقق."
+                : "Enter your registered email address to request a fresh verification link."}
           </Text>
         </View>
 
+        {!initialEmail ? (
+          <InputField
+            label={isAr ? "البريد الإلكتروني" : "Email"}
+            value={emailInput}
+            onChangeText={setEmailInput}
+            placeholder="name@example.com"
+            autoCapitalize="none"
+            keyboardType="email-address"
+          />
+        ) : null}
+
         {message ? (
-          <Text className="rounded-2xl bg-primary/10 p-3.5 text-sm leading-5 text-primary">
+          <Text
+            className={`rounded-2xl p-3.5 text-sm leading-5 ${
+              isError ? "bg-error/10 text-error" : "bg-primary/10 text-primary"
+            }`}
+          >
             {message}
           </Text>
         ) : null}
@@ -72,6 +115,7 @@ export default function VerifyScreen() {
                   : "Resend verification email"
             }
             loading={loading}
+            disabled={!hasValidEmail}
             onPress={() => void resend()}
           />
           <SecondaryButton
@@ -79,12 +123,6 @@ export default function VerifyScreen() {
             onPress={() => router.replace("/(auth)/welcome" as never)}
           />
         </View>
-
-        <Text className="text-xs leading-5 text-muted">
-          {isAr
-            ? "يتطلب إرسال البريد تفعيل مزوّد بريد إلكتروني في Supabase."
-            : "Email delivery requires a configured Supabase email provider. This flow has not been live-tested in the current environment."}
-        </Text>
       </View>
     </AppScreen>
   );

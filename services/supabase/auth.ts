@@ -86,3 +86,138 @@ export async function updateProfile(userId: string, input: { displayName: string
   if (error) return { data: null, error: safeError(error) };
   return { data: { id: data.id, username: data.username, displayName: data.display_name, avatarUrl: data.avatar_url, timezone: data.timezone, createdAt: data.created_at, updatedAt: data.updated_at }, error: null };
 }
+
+function resolveAvatarMimeAndExt(mimeType?: string | null, fileName?: string | null): { mime: string; ext: "jpg" | "png" | "webp" } {
+  const normalizedMime = (mimeType ?? "").toLowerCase();
+  if (normalizedMime === "image/png" || /\.png$/i.test(fileName ?? "")) {
+    return { mime: "image/png", ext: "png" };
+  }
+  if (normalizedMime === "image/webp" || /\.webp$/i.test(fileName ?? "")) {
+    return { mime: "image/webp", ext: "webp" };
+  }
+  return { mime: "image/jpeg", ext: "jpg" };
+}
+
+function decodeBase64ToBytes(base64: string): Uint8Array {
+  const clean = base64.replace(/^data:[^;]+;base64,/, "").replace(/\s/g, "");
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  const output: number[] = [];
+  let buffer = 0;
+  let bits = 0;
+  for (const ch of clean) {
+    if (ch === "=") break;
+    const index = chars.indexOf(ch);
+    if (index === -1) continue;
+    buffer = (buffer << 6) | index;
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      output.push((buffer >> bits) & 0xff);
+    }
+  }
+  return new Uint8Array(output);
+}
+
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
+
+export async function uploadAvatar(
+  userId: string,
+  asset: { uri: string; mimeType?: string | null; fileName?: string | null; base64?: string | null },
+): Promise<AuthResult<UserProfile>> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return unavailable();
+  try {
+    const { mime, ext } = resolveAvatarMimeAndExt(asset.mimeType, asset.fileName);
+    const bytes = asset.base64
+      ? decodeBase64ToBytes(asset.base64)
+      : new Uint8Array(await (await fetch(asset.uri)).arrayBuffer());
+
+    if (bytes.byteLength === 0) {
+      return { data: null, error: "Could not read the selected image." };
+    }
+    if (bytes.byteLength > MAX_AVATAR_BYTES) {
+      return { data: null, error: "Please choose an image smaller than 2 MB." };
+    }
+
+    const path = `${userId}/avatar.${ext}`;
+    const { error: uploadError } = await supabase.storage
+      .from("avatars")
+      .upload(path, bytes, { contentType: mime, upsert: true });
+    if (uploadError) {
+      return { data: null, error: safeError(uploadError, "Could not upload profile photo.") };
+    }
+
+    const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(path);
+    const avatarUrl = `${urlData.publicUrl}?v=${Date.now()}`;
+
+    const { data, error } = await supabase.rpc("set_my_avatar_url", { p_avatar_url: avatarUrl });
+    if (error || !data) {
+      return { data: null, error: safeError(error, "Could not save profile photo.") };
+    }
+    return {
+      data: {
+        id: data.id,
+        username: data.username,
+        displayName: data.display_name,
+        avatarUrl: data.avatar_url,
+        timezone: data.timezone,
+        createdAt: data.created_at,
+        updatedAt: data.updated_at,
+      },
+      error: null,
+    };
+  } catch (error) {
+    return { data: null, error: safeError(error, "Could not upload profile photo.") };
+  }
+}
+
+export async function removeAvatar(userId: string): Promise<AuthResult<UserProfile>> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return unavailable();
+  try {
+    const { data: files } = await supabase.storage.from("avatars").list(userId);
+    if (files && files.length > 0) {
+      const paths = files.map((file) => `${userId}/${file.name}`);
+      await supabase.storage.from("avatars").remove(paths);
+    }
+    const { data, error } = await supabase.rpc("set_my_avatar_url", { p_avatar_url: null });
+    if (error || !data) {
+      return { data: null, error: safeError(error, "Could not remove profile photo.") };
+    }
+    return {
+      data: {
+        id: data.id,
+        username: data.username,
+        displayName: data.display_name,
+        avatarUrl: data.avatar_url,
+        timezone: data.timezone,
+        createdAt: data.created_at,
+        updatedAt: data.updated_at,
+      },
+      error: null,
+    };
+  } catch (error) {
+    return { data: null, error: safeError(error, "Could not remove profile photo.") };
+  }
+}
+
+export async function deleteAccount(userId: string): Promise<AuthResult<true>> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return unavailable();
+  try {
+    // Best-effort storage cleanup inside the user's own avatar folder before account removal.
+    const { data: files } = await supabase.storage.from("avatars").list(userId);
+    if (files && files.length > 0) {
+      await supabase.storage.from("avatars").remove(files.map((file) => `${userId}/${file.name}`));
+    }
+  } catch {
+    // Ignore storage cleanup failure so account deletion is never blocked.
+  }
+
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) {
+    return { data: null, error: safeError(error, "Could not delete your account. Please try again.") };
+  }
+  await supabase.auth.signOut();
+  return { data: true, error: null };
+}
