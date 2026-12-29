@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Image, Text, View } from "react-native";
 
 import { AppScreen } from "@/components/ui/app-screen";
@@ -24,14 +24,21 @@ export default function AuthCallbackScreen() {
     error?: string;
     error_description?: string;
   }>();
+  const incomingUrl = Linking.useURL();
   const { language } = useLocalization();
   const isAr = language === "ar";
+  const isArRef = useRef(isAr);
+  useEffect(() => {
+    isArRef.current = isAr;
+  }, [isAr]);
+
   const colors = useColors();
   const [state, setState] = useState<CallbackState>("loading");
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [errorType, setErrorType] = useState<
     "recovery" | "verification" | "generic"
   >("generic");
+  const processedPayloadRef = useRef<string | null>(null);
 
   const {
     type: paramType,
@@ -56,18 +63,47 @@ export default function AuthCallbackScreen() {
     };
 
     const complete = async () => {
-      const initialUrl = await Linking.getInitialURL();
-      const parsed = parseAuthCallbackParams(
-        {
-          type: paramType,
-          code: paramCode,
-          access_token: paramAccessToken,
-          refresh_token: paramRefreshToken,
-          error: paramError,
-          error_description: paramErrorDescription,
-        },
-        initialUrl,
+      const ar = isArRef.current;
+      const fromIncoming = incomingUrl ? parseAuthCallbackParams({}, incomingUrl) : null;
+      const incomingHasAuthData = Boolean(
+        fromIncoming?.code ||
+          fromIncoming?.accessToken ||
+          fromIncoming?.refreshToken ||
+          fromIncoming?.error,
       );
+
+      const rawUrl = incomingUrl ?? (await Linking.getInitialURL());
+      const parsed = incomingHasAuthData && fromIncoming
+        ? fromIncoming
+        : parseAuthCallbackParams(
+            {
+              type: paramType,
+              code: paramCode,
+              access_token: paramAccessToken,
+              refresh_token: paramRefreshToken,
+              error: paramError,
+              error_description: paramErrorDescription,
+            },
+            rawUrl,
+          );
+
+      // Avoid double-exchanging single-use PKCE codes on re-renders or identical URL events.
+      const payloadKey = JSON.stringify({
+        type: parsed.type ?? "",
+        code: parsed.code ?? "",
+        accessToken: parsed.accessToken ?? "",
+        refreshToken: parsed.refreshToken ?? "",
+        error: parsed.error ?? "",
+        errorDescription: parsed.errorDescription ?? "",
+      });
+      if (processedPayloadRef.current === payloadKey) return;
+      processedPayloadRef.current = payloadKey;
+
+      if (active) {
+        setState("loading");
+        setErrorMessage("");
+      }
+
       const isRecovery = parsed.type === "recovery";
       const isVerification =
         parsed.type === "signup" ||
@@ -83,10 +119,10 @@ export default function AuthCallbackScreen() {
         fail(
           parsed.errorDescription ||
             (isRecovery
-              ? isAr
+              ? ar
                 ? "رابط إعادة تعيين كلمة المرور غير صالح أو منتهي الصلاحية."
                 : "This password reset link is invalid or has expired."
-              : isAr
+              : ar
                 ? "رابط التحقق غير صالح أو منتهي الصلاحية."
                 : "This authentication link is invalid or has expired."),
           errorKind,
@@ -97,7 +133,7 @@ export default function AuthCallbackScreen() {
       const supabase = getSupabaseClient();
       if (!supabase) {
         fail(
-          isAr
+          ar
             ? "لم يتم إعداد المصادقة في هذه البيئة."
             : "Authentication is not configured for this environment.",
           errorKind,
@@ -112,10 +148,10 @@ export default function AuthCallbackScreen() {
         if (error) {
           fail(
             isRecovery
-              ? isAr
+              ? ar
                 ? "رابط إعادة تعيين كلمة المرور غير صالح أو منتهي الصلاحية. يرجى طلب رابط جديد."
                 : "Your password reset link is invalid or has expired. Please request a new one."
-              : isAr
+              : ar
                 ? "رابط التحقق غير صالح أو منتهي الصلاحية. يرجى طلب رسالة جديدة."
                 : "Your verification link is invalid or has expired. Please request a new email.",
             errorKind,
@@ -136,10 +172,10 @@ export default function AuthCallbackScreen() {
         if (error) {
           fail(
             isRecovery
-              ? isAr
+              ? ar
                 ? "رابط إعادة تعيين كلمة المرور غير صالح أو منتهي الصلاحية. يرجى طلب رابط جديد."
                 : "Your password reset link is invalid or has expired. Please request a new one."
-              : isAr
+              : ar
                 ? "رابط التحقق غير صالح أو منتهي الصلاحية. يرجى طلب رسالة جديدة."
                 : "Your verification link is invalid or has expired. Please request a new email.",
             errorKind,
@@ -154,10 +190,10 @@ export default function AuthCallbackScreen() {
 
       fail(
         isRecovery
-          ? isAr
+          ? ar
             ? "رابط إعادة التعيين يفتقد رمز التحقق المطلوب أو انتهت صلاحيته."
             : "This password reset link is missing required verification tokens or has expired."
-          : isAr
+          : ar
             ? "رابط المصادقة يفتقد رمز التحقق المطلوب أو انتهت صلاحيته."
             : "This authentication link is missing required verification tokens or has expired.",
         errorKind,
@@ -169,7 +205,7 @@ export default function AuthCallbackScreen() {
       active = false;
     };
   }, [
-    isAr,
+    incomingUrl,
     paramAccessToken,
     paramCode,
     paramError,

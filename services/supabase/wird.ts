@@ -1,39 +1,26 @@
 import type { AuthResult } from "@/services/supabase/auth";
 import { getSupabaseClient } from "@/services/supabase/client";
+import { safeError, unavailable } from "@/services/supabase/errors";
 import type { GroupWirdPlan, ReadingBookmark, WirdCompletion, WirdUnitType } from "@/types/domain";
-
-function unavailable<T>(): AuthResult<T> {
-  return { data: null, error: "Supabase is not configured. Add the authorized development environment first." };
-}
-
-function safeError(error: unknown, fallback: string): string {
-  if (error instanceof Error && error.message) return error.message;
-  return fallback;
-}
 
 export async function createGroupWirdPlan(input: {
   groupId: string;
   unitType: WirdUnitType;
   targetAmount: number;
   startReference?: string;
-  effectiveDate: string; // YYYY-MM-DD
-  createdBy: string;
+  effectiveDate?: string; // YYYY-MM-DD in group timezone; defaults on server when omitted
+  createdBy?: string;
 }): Promise<AuthResult<GroupWirdPlan>> {
   const supabase = getSupabaseClient();
   if (!supabase) return unavailable();
-  const { data, error } = await supabase
-    .from("group_wird_plans")
-    .insert({
-      group_id: input.groupId,
-      unit_type: input.unitType,
-      target_amount: input.targetAmount,
-      start_reference: input.startReference?.trim() || null,
-      effective_date: input.effectiveDate,
-      created_by: input.createdBy,
-    })
-    .select("id, group_id, unit_type, target_amount, start_reference, effective_date, created_by, created_at")
-    .single();
-  if (error) return { data: null, error: safeError(error, "Could not create wird plan.") };
+  const { data, error } = await supabase.rpc("create_group_wird_plan", {
+    target_group_id: input.groupId,
+    p_unit_type: input.unitType,
+    p_target_amount: input.targetAmount,
+    p_start_reference: input.startReference?.trim() || null,
+    p_effective_date: input.effectiveDate ?? null,
+  });
+  if (error || !data) return { data: null, error: safeError(error, "Could not create wird plan.") };
   return {
     data: {
       id: data.id,
