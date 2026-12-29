@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { AppScreen } from "@/components/ui/app-screen";
 import {
@@ -16,13 +16,15 @@ import { useLocalization } from "@/lib/localization-provider";
 import { updatePassword } from "@/services/supabase/auth";
 
 export default function ResetPasswordScreen() {
-  const { session, status } = useAuth();
+  const { session, status, logout } = useAuth();
   const { language } = useLocalization();
   const isAr = language === "ar";
   const colors = useColors();
 
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -82,19 +84,22 @@ export default function ResetPasswordScreen() {
     }
     setLoading(true);
     const result = await updatePassword(password);
-    setLoading(false);
     if (result.error) {
+      setLoading(false);
       setIsError(true);
       setMessage(result.error);
       return;
     }
+    // End the recovery session explicitly so the user signs in cleanly with their new password.
+    await logout();
+    setLoading(false);
     setIsError(false);
     setMessage(
       isAr
         ? "تم تحديث كلمة المرور. يمكنك الآن تسجيل الدخول بها."
         : "Password updated. You can log in with your new password.",
     );
-    setTimeout(() => router.replace("/(auth)/login" as never), 700);
+    router.replace("/(auth)/login" as never);
   };
 
   return (
@@ -131,14 +136,58 @@ export default function ResetPasswordScreen() {
             value={password}
             onChangeText={setPassword}
             placeholder={isAr ? "8 أحرف على الأقل" : "At least 8 characters"}
-            secureTextEntry
+            secureTextEntry={!showPassword}
+            rightAccessory={
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  showPassword
+                    ? isAr
+                      ? "إخفاء كلمة المرور"
+                      : "Hide password"
+                    : isAr
+                      ? "إظهار كلمة المرور"
+                      : "Show password"
+                }
+                onPress={() => setShowPassword((prev) => !prev)}
+                className="p-2"
+              >
+                <Ionicons
+                  name={showPassword ? "eye-off-outline" : "eye-outline"}
+                  size={20}
+                  color={colors.muted}
+                />
+              </Pressable>
+            }
           />
           <InputField
             label={isAr ? "تأكيد كلمة المرور" : "Confirm password"}
             value={confirmation}
             onChangeText={setConfirmation}
             placeholder={isAr ? "أعد كتابة كلمة المرور" : "Repeat your password"}
-            secureTextEntry
+            secureTextEntry={!showConfirm}
+            rightAccessory={
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  showConfirm
+                    ? isAr
+                      ? "إخفاء تأكيد كلمة المرور"
+                      : "Hide password confirmation"
+                    : isAr
+                      ? "إظهار تأكيد كلمة المرور"
+                      : "Show password confirmation"
+                }
+                onPress={() => setShowConfirm((prev) => !prev)}
+                className="p-2"
+              >
+                <Ionicons
+                  name={showConfirm ? "eye-off-outline" : "eye-outline"}
+                  size={20}
+                  color={colors.muted}
+                />
+              </Pressable>
+            }
           />
         </View>
 

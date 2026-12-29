@@ -143,3 +143,87 @@ export type ActivityItem = {
   summary: string;
   createdAt: string;
 };
+
+export type GroupMemberSummary = {
+  groupId: string;
+  userId: string;
+  role: GroupRole;
+  joinedAt: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+  completedToday: boolean;
+  currentStreak: number;
+  longestStreak: number;
+  lastCompletedDate: string | null;
+};
+
+export type RecentGroupCompletion = {
+  id: string;
+  groupId: string;
+  userId: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+  wirdDate: string;
+  completedAt: string;
+};
+
+export type GroupSummary = {
+  serverToday: string;
+  group: Group;
+  activePlan: GroupWirdPlan | null;
+  upcomingPlan: GroupWirdPlan | null;
+  members: GroupMemberSummary[];
+  recentCompletions: RecentGroupCompletion[];
+};
+
+export type DashboardWeekDay = {
+  date: string;
+  done: boolean;
+};
+
+export type DashboardGroup = {
+  id: string;
+  name: string;
+  description: string | null;
+  creatorId: string;
+  timezone: string;
+  isPrivate: boolean;
+  role: GroupRole;
+  groupToday: string;
+  memberCount: number;
+  completedTodayCount: number;
+  myCompletedToday: boolean;
+  myCurrentStreak: number;
+  myLongestStreak: number;
+  activePlan: GroupWirdPlan | null;
+};
+
+export type DashboardActivity = {
+  id: string;
+  userId: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+  groupId: string | null;
+  groupName: string | null;
+  action: string;
+  summary: string;
+  createdAt: string;
+};
+
+export type DashboardSummary = {
+  serverToday: string;
+  timezone: string;
+  stats: {
+    groupsCount: number;
+    friendsCount: number;
+    currentStreak: number;
+    longestStreak: number;
+    lastCompletedDate: string | null;
+    weekDays: DashboardWeekDay[];
+  };
+  groups: DashboardGroup[];
+  recentActivity: DashboardActivity[];
+};

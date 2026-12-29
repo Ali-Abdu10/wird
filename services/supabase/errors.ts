@@ -82,6 +82,8 @@ const KNOWN_ERROR_RULES: ReadonlyArray<readonly [RegExp, string]> = [
   [/effective_date cannot be in the past/i, "A wird plan cannot start on a past date."],
   [/no active wird plan for today/i, "This group does not have an active wird plan for today yet."],
   [/wird already completed for today/i, "Your wird is already recorded for today."],
+  [/invalid avatar url/i, "The profile photo URL must be a valid HTTPS address."],
+  [/profile not found/i, "Your profile could not be found."],
 ];
 
 /**
