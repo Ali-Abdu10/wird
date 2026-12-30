@@ -8,9 +8,16 @@ import { Platform } from "react-native";
 import { getSupabaseEnv } from "@/config/env";
 import { createChunkedStorage, type StorageBackend } from "@/services/supabase/secure-storage";
 
-function createAuthStorage(): StorageBackend {
+function isWebSSR(): boolean {
+  return Platform.OS === "web" && typeof window === "undefined";
+}
+
+function createAuthStorage(): StorageBackend | undefined {
   if (Platform.OS === "web") {
-    return AsyncStorage;
+    // On web browsers, let Supabase Auth use globalThis.localStorage (the same backing
+    // store as AsyncStorage on web, preserving existing sessions) with automatic
+    // in-memory fallback when localStorage is unavailable or blocked.
+    return undefined;
   }
 
   const secureBackend: StorageBackend = {
@@ -23,21 +30,32 @@ function createAuthStorage(): StorageBackend {
 }
 
 let client: SupabaseClient | null = null;
-const env = getSupabaseEnv();
 
-if (env) {
+export function getSupabaseClient(): SupabaseClient | null {
+  if (isWebSSR()) {
+    return null;
+  }
+
+  if (client) {
+    return client;
+  }
+
+  const env = getSupabaseEnv();
+  if (!env) {
+    return null;
+  }
+
+  const storage = createAuthStorage();
   client = createClient(env.url, env.anonKey, {
     auth: {
-      storage: createAuthStorage(),
+      ...(storage ? { storage } : {}),
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,
     },
   });
-}
 
-export function getSupabaseClient() {
   return client;
 }
 
-export const supabase = client;
+export const supabase = getSupabaseClient();
