@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck, Lint, Test & Config
+    runs-on: ubuntu-latest
+    env:
+      CI: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Validate Quran dataset
+        run: pnpm validate:quran
+
+      - name: Validate Expo config
+        run: |
+          CONFIG_JSON="$(npx expo config --json)"
+          echo "$CONFIG_JSON" | node -e '
+            const fs = require("fs");
+            const cfg = JSON.parse(fs.readFileSync(0, "utf8"));
+            if (cfg.scheme !== "wird") throw new Error("Expected scheme wird, got " + cfg.scheme);
+            const extraStr = JSON.stringify(cfg.extra ?? {});
+            for (const key of ["oauthPortalUrl", "oauthServerUrl", "appId", "apiBaseUrl", "MANUS"]) {
+              if (extraStr.includes(key)) throw new Error("Legacy extra key present: " + key);
+            }
+            const plugins = JSON.stringify(cfg.plugins ?? []);
+            if (plugins.includes("expo-audio") || plugins.includes("expo-video")) {
+              throw new Error("Legacy audio/video plugins must not be configured");
+            }
+            const perms = JSON.stringify(cfg.android?.permissions ?? []);
+            if (perms.includes("RECORD_AUDIO") || perms.includes("FOREGROUND_SERVICE_MEDIA_PLAYBACK")) {
+              throw new Error("Unwanted Android permission present: " + perms);
+            }
+            const filters = cfg.android?.intentFilters ?? [];
+            for (const f of filters) {
+              const usesCustom = (f.data ?? []).some((d) => d.scheme === "wird");
+              if (usesCustom && f.autoVerify) {
+                throw new Error("autoVerify must not be enabled on custom wird:// scheme");
+              }
+            }
+            console.log("Expo config validated:", cfg.scheme, cfg.android?.package, cfg.ios?.bundleIdentifier, cfg.android?.permissions);
+          '

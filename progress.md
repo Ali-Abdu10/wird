@@ -2,22 +2,25 @@
 
 ## الحالة الحالية
 
-- المراحل 1 إلى 7: مكتملة محليًا (الواجهات، المخططات، سياسات RLS، الخدمات، ومحرك السلاسل) على فرع `main`.
-- المرحلة 8 (الاختبارات الأمنية الشاملة والتحقق الحي والإصدار): مؤجلة عمدًا لحين توفير مشروع Supabase تطويري وأجهزة Android/iOS فعلية.
-- آخر تحديث: 2026-12-23.
+- **P0 (الإصلاحات الأمنية والحرجة)**: مكتملة ومدمجة في `main` (PR #1 — هجرة `20261229140000_p0_security_and_invitations.sql`، إغلاق ثغرة الانضمام الذاتي، دعوات المجموعات، `createGroup` الذرّي، وإصلاح `validate-quran.mjs`).
+- **P1 (إزالة البيانات الوهمية وإكمال التدفقات الأساسية)**: مكتملة ومدمجة في `main` (PR #2 — هجرة `20261229150000_p1_summaries_streaks_storage_account.sql`، ربط الشاشة الرئيسية وتفاصيل المجموعة والملف الشخصي ورفع الصورة وحذف الحساب بالخادم).
+- **P2 (قارئ القرآن والإشعارات والتعريب)**: قيد المراجعة في PR #3 (`feat/p2-quran-notifications-i18n` — هجرة `20261229160000_p2_bookmarks_notifications_push.sql`، مزامنة الإشارات المرجعية، خط `Amiri Quran`، الإشعارات والتذكيرات المحلية، وتوسيع التعريب/RTL).
+- **P3 (تنظيف القالب القديم، CI، الاختبارات، والتوثيق)**: منفّذة على فرع `feat/p3-cleanup-ci-and-docs` المبني فوق P2 — حذف بقايا قالب Manus (`server/` و`drizzle/` و`shared/` و`trpc` و`express` و`mysql2` و`expo-audio` و`expo-video`)، إزالة `autoVerify` عن `wird://`، تقييد `theme-lab` بـ `__DEV__`، إضافة GitHub Actions CI، اختبارات خدمات Supabase وDST/timezone وpgTAP، وتحديث التوثيق و`seed.sql`.
+- **المرحلة 8 / P4 (التحقق الحي على Supabase والأجهزة والإصدار)**: لم تبدأ بعد؛ تنتظر مشروع Supabase تطويري مفعّل وأجهزة Android/iOS فعلية.
+- آخر تحديث: 2026-12-30.
 
 ## سجل المراحل
 
 | المرحلة | الحالة | الملاحظات |
 | --- | --- | --- |
-| 1 — Project Foundation | مكتملة | تأسيس البنية وعميل Supabase والهوية الأولية؛ التفاصيل في `phase-1-report.md`. |
-| 2 — UI/UX and Design System | مكتملة | نظام تصميم وشاشات وتفاعلات محلية؛ التفاصيل في `phase-2-report.md`. |
-| 3 — Authentication and User Profiles | مكتملة محليًا | Auth/Profile/RLS + هجرة تصحيحية `20261223070000_phase3_security_remediation.sql` + `AuthGuard` + إصلاح السباقات والروابط العميقة؛ التفاصيل في `phase-3-audit-report.md`. |
-| 4 — Friends and Groups | مكتملة محليًا (واجهة + خدمات + RLS) | ربط `friends.tsx` و`friends/add.tsx` و`groups.tsx` و`group/[id].tsx` بخدمة `services/supabase/social.ts`. |
-| 5 — Quran Reader and Shared Wird | قارئ القرآن دون اتصال مربوط محليًا؛ خطة الورد مستمرة | أُضيف نص Tanzil Uthmani v1.1 الأصلي ونسخة JSON مشتقة مع الحفاظ على نص كل آية، وقارئ السور والآيات يعمل من الحزمة المحلية مع حفظ موضع القراءة والإشارة المرجعية على الجهاز. التحقق القابل لإعادة التشغيل عبر `pnpm validate:quran`. لا يزال التحقق المستقل/المرئي النهائي ضمن المرحلة 8. |
-| 6 — Streak Engine | مكتملة محليًا (واجهة + RPC + اختبارات) | ربط زر إتمام الورد في `group/[id].tsx` بدالة الخادم `record_wird_completion` ومحرك السلاسل `features/streaks/engine.ts`. |
-| 7 — Notifications and Activity | مكتملة محليًا (واجهة + خدمات + RLS) | ربط `notifications.tsx` و`activity.tsx` بخدمة `services/supabase/notifications.ts`. |
-| 8 — Testing, Security, and Release | لم تبدأ (مؤجلة للتحقق النهائي) | تشمل تطبيق الهجرات على Supabase حقيقي واختبارات RLS والمصادقة والبريد وAndroid/iOS وحزمة القرآن المعتمدة دون اتصال. |
+| 1 — Project Foundation | مكتملة | تأسيس Expo Router وعميل Supabase والهوية الأولية (`phase-1-report.md`). |
+| 2 — UI/UX and Design System | مكتملة | نظام التصميم والشاشات والثيم الفاتح/الداكن (`phase-2-report.md`). |
+| 3 — Authentication and User Profiles | مكتملة محليًا | المصادقة وRLS وهجرة التصحيح (`phase-3-audit-report.md`). |
+| P0 — Security & Critical Fixes | مدمجة (`main`) | PR #1 — إغلاق الانضمام الذاتي للمجموعات، `group_invitations`، `block_user`/`unblock_user`، وإصلاح `validate-quran.mjs`. |
+| P1 — Real Data & Core Flows | مدمجة (`main`) | PR #2 — ربط الرئيسية والمجموعة والملف الشخصي بالخادم وRPCs الملخصات والسلاسل وحذف الحساب. |
+| P2 — Quran, Notifications & i18n | PR #3 مفتوح | مزامنة العلامات المرجعية، خط المصحف، الإشعارات الحية، التذكيرات، والتعريب. |
+| P3 — Cleanup, CI & Docs | قيد المراجعة | تنظيف كامل لبقايا القالب القديم، إصلاح Deep Links، GitHub Actions CI، اختبارات وحدة وpgTAP، `README.md` و`seed.sql`. |
+| P4 / 8 — Live Verification & Release | لم تبدأ | تطبيق الهجرات حيًا، اختبار RLS وSMTP وDeep Links وأجهزة Android/iOS ومتطلبات المتاجر. |
 
 ## قاعدة التحقق
 
