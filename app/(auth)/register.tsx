@@ -13,7 +13,7 @@ import { register } from "@/services/supabase/auth";
 const logoIcon = require("@/assets/images/wird-logo-mark.png");
 
 export default function RegisterScreen() {
-  const { language } = useLocalization();
+  const { language, t } = useLocalization();
   const isAr = language === "ar";
   const colors = useColors();
 
@@ -28,19 +28,18 @@ export default function RegisterScreen() {
 
   const submit = async () => {
     setMessage("");
-    const errors = getRegistrationErrors({
-      displayName,
-      username,
-      email,
-      password,
-      confirmation,
-    });
+    const errors = getRegistrationErrors(
+      {
+        displayName,
+        username,
+        email,
+        password,
+        confirmation,
+      },
+      language,
+    );
     if (!accepted) {
-      setMessage(
-        isAr
-          ? "يرجى الموافقة على ميثاق المجتمع للمتابعة."
-          : "Please accept the community promise to continue.",
-      );
+      setMessage(t("validation.communityPromise"));
       return;
     }
     const firstError = Object.values(errors)[0];

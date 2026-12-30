@@ -48,7 +48,7 @@ import type {
   WirdUnitType,
 } from "@/types/domain";
 
-const UNIT_OPTIONS: Array<{ value: WirdUnitType; labelAr: string; labelEn: string }> = [
+const UNIT_OPTIONS: { value: WirdUnitType; labelAr: string; labelEn: string }[] = [
   { value: "pages", labelAr: "صفحات", labelEn: "Pages" },
   { value: "juz", labelAr: "أجزاء", labelEn: "Juz" },
   { value: "surah", labelAr: "سور", labelEn: "Surah" },
@@ -566,7 +566,7 @@ export default function GroupDetailsScreen() {
                   <SecondaryButton
                     title={isAr ? "فتح المصحف للقراءة" : "Open Quran reader"}
                     compact
-                    onPress={() => router.push("/quran" as never)}
+                    onPress={() => router.push(`/quran?groupId=${group.id}` as never)}
                   />
                 </View>
               </Card>

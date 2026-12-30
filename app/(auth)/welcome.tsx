@@ -9,55 +9,86 @@ import { useLocalization } from "@/lib/localization-provider";
 const logoIcon = require("@/assets/images/wird-logo-mark.png");
 
 export default function WelcomeScreen() {
-  const { language, setLanguage } = useLocalization();
+  const { language, setLanguage, isRTL, t } = useLocalization();
   const colors = useColors();
   const isAr = language === "ar";
 
   return (
     <AppScreen scroll={false}>
       <View style={{ flex: 1, paddingBottom: 16 }}>
-        <View style={{ alignItems: "flex-end" }}>
+        <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
           <IconButton
             icon="language-outline"
-            accessibilityLabel={isAr ? "تغيير اللغة" : "Change language"}
+            accessibilityLabel={t("common.changeLanguage")}
             onPress={() => setLanguage(isAr ? "en" : "ar")}
           />
         </View>
 
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: 24 }}>
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: 28 }}>
           <View
             style={{
-              width: 128,
-              height: 128,
-              borderRadius: 36,
-              overflow: "hidden",
-              backgroundColor: colors.primary,
-              shadowColor: colors.primary,
-              shadowOffset: { width: 0, height: 14 },
-              shadowOpacity: 0.22,
-              shadowRadius: 28,
-              elevation: 10,
+              padding: 8,
+              borderRadius: 42,
+              borderWidth: 1,
+              borderColor: `${colors.accent}40`,
+              backgroundColor: `${colors.primary}0D`,
             }}
           >
-            <Image
-              source={logoIcon}
-              style={{ width: "100%", height: "100%" }}
-              resizeMode="contain"
-              accessibilityLabel="WIRD Logo"
-            />
+            <View
+              style={{
+                width: 120,
+                height: 120,
+                borderRadius: 34,
+                overflow: "hidden",
+                backgroundColor: colors.primary,
+                shadowColor: colors.primary,
+                shadowOffset: { width: 0, height: 14 },
+                shadowOpacity: 0.22,
+                shadowRadius: 28,
+                elevation: 10,
+              }}
+            >
+              <Image
+                source={logoIcon}
+                style={{ width: "100%", height: "100%" }}
+                resizeMode="contain"
+                accessibilityLabel={t("appName")}
+              />
+            </View>
           </View>
 
-          <View style={{ alignItems: "center", gap: 12 }}>
-            <Text style={{ color: colors.primary, fontSize: 14, fontWeight: "700", letterSpacing: 3 }}>
-              وِرد | WIRD
+          <View style={{ alignItems: "center", gap: 12, paddingHorizontal: 8 }}>
+            <Text
+              style={{
+                color: colors.primary,
+                fontSize: 13,
+                fontWeight: "700",
+                letterSpacing: isRTL ? 0.5 : 3,
+              }}
+            >
+              {t("welcome.brand")}
             </Text>
-            <Text style={{ color: colors.foreground, textAlign: "center", fontSize: 34, fontWeight: "700" }}>
-              {isAr ? "رفيقك للثبات" : "A calmer way to stay consistent."}
+            <Text
+              style={{
+                color: colors.foreground,
+                textAlign: "center",
+                fontSize: 34,
+                lineHeight: isAr ? 48 : 42,
+                fontWeight: "700",
+              }}
+            >
+              {t("welcome.headline")}
             </Text>
-            <Text style={{ color: colors.muted, textAlign: "center", fontSize: 16, lineHeight: 26, maxWidth: 320 }}>
-              {isAr
-                ? "وردك اليومي، ورفقة تعينك على الثبات."
-                : "Your daily wird, with friends who help you stay consistent."}
+            <Text
+              style={{
+                color: colors.muted,
+                textAlign: "center",
+                fontSize: 16,
+                lineHeight: 26,
+                maxWidth: 320,
+              }}
+            >
+              {t("welcome.subtitle")}
             </Text>
           </View>
         </View>
@@ -67,12 +98,16 @@ export default function WelcomeScreen() {
             <Pressable
               accessibilityRole="button"
               style={({ pressed }) => ({
-                minHeight: 54, borderRadius: 18, alignItems: "center", justifyContent: "center",
-                backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1,
+                minHeight: 54,
+                borderRadius: 18,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: colors.primary,
+                opacity: pressed ? 0.8 : 1,
               })}
             >
               <Text style={{ color: colors.background, fontSize: 16, fontWeight: "700" }}>
-                {isAr ? "إنشاء حساب" : "Create an account"}
+                {t("welcome.createAccount")}
               </Text>
             </Pressable>
           </Link>
@@ -80,13 +115,18 @@ export default function WelcomeScreen() {
             <Pressable
               accessibilityRole="button"
               style={({ pressed }) => ({
-                minHeight: 54, borderRadius: 18, alignItems: "center", justifyContent: "center",
-                backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
+                minHeight: 54,
+                borderRadius: 18,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: colors.surface,
+                borderWidth: 1,
+                borderColor: colors.border,
                 opacity: pressed ? 0.8 : 1,
               })}
             >
               <Text style={{ color: colors.foreground, fontSize: 16, fontWeight: "700" }}>
-                {isAr ? "تسجيل الدخول" : "Log in"}
+                {t("welcome.login")}
               </Text>
             </Pressable>
           </Link>
@@ -94,12 +134,14 @@ export default function WelcomeScreen() {
             <Pressable
               accessibilityRole="button"
               style={({ pressed }) => ({
-                minHeight: 44, alignItems: "center", justifyContent: "center",
+                minHeight: 44,
+                alignItems: "center",
+                justifyContent: "center",
                 opacity: pressed ? 0.7 : 1,
               })}
             >
               <Text style={{ color: colors.primary, fontSize: 14, fontWeight: "700", textAlign: "center" }}>
-                {isAr ? "تعرّف على كيف يعمل وِرد" : "See how WIRD works"}
+                {t("welcome.howItWorks")}
               </Text>
             </Pressable>
           </Link>

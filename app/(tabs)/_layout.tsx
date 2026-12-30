@@ -10,10 +10,9 @@ import { useLocalization } from "@/lib/localization-provider";
 
 export default function TabLayout() {
   const { status } = useAuth();
-  const { language } = useLocalization();
+  const { t } = useLocalization();
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const isAr = language === "ar";
   const bottomPadding = Platform.OS === "web" ? 12 : Math.max(insets.bottom, 10);
   const tabBarHeight = 64 + bottomPadding;
 
@@ -45,7 +44,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: isAr ? "وِرد" : "WIRD",
+          title: t("tabs.home"),
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
               size={focused ? size + 1 : size}
@@ -58,7 +57,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="friends"
         options={{
-          title: isAr ? "الأصدقاء" : "Friends",
+          title: t("tabs.friends"),
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
               size={focused ? size + 1 : size}
@@ -71,7 +70,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="groups"
         options={{
-          title: isAr ? "المجموعات" : "Groups",
+          title: t("tabs.groups"),
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
               size={focused ? size + 1 : size}
@@ -84,7 +83,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="activity"
         options={{
-          title: isAr ? "النشاط" : "Activity",
+          title: t("tabs.activity"),
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
               size={focused ? size + 1 : size}
@@ -97,7 +96,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: isAr ? "حسابي" : "Profile",
+          title: t("tabs.profile"),
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
               size={focused ? size + 1 : size}

@@ -120,6 +120,12 @@ export default function ProfileScreen() {
       onPress: () => router.push("/notifications" as never),
     },
     {
+      icon: "alarm-outline",
+      labelAr: "التذكير اليومي",
+      labelEn: "Daily reminders",
+      onPress: () => router.push("/notification-settings" as never),
+    },
+    {
       icon: "lock-closed-outline",
       labelAr: "الخصوصية",
       labelEn: "Privacy",

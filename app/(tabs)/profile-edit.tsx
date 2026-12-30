@@ -1,6 +1,6 @@
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Platform, Text, View } from "react-native";
 
 import { AppScreen } from "@/components/ui/app-screen";
@@ -30,6 +30,8 @@ export default function ProfileEditScreen() {
   const isAr = language === "ar";
   const colors = useColors();
 
+  const profileVersion = profile ? `${profile.id}:${profile.updatedAt}` : "";
+  const [syncedVersion, setSyncedVersion] = useState(profileVersion);
   const [displayName, setDisplayName] = useState(profile?.displayName ?? "");
   const [username, setUsername] = useState(profile?.username ?? "");
   const [timezone, setTimezone] = useState(profile?.timezone ?? "UTC");
@@ -39,13 +41,13 @@ export default function ProfileEditScreen() {
   const [loading, setLoading] = useState(false);
   const [avatarBusy, setAvatarBusy] = useState(false);
 
-  // Sync form state whenever profile loads or updates remotely.
-  useEffect(() => {
-    if (!profile) return;
+  // Sync form state whenever profile loads or updates remotely (React-recommended render-time sync).
+  if (profile && profileVersion !== syncedVersion) {
+    setSyncedVersion(profileVersion);
     setDisplayName(profile.displayName);
     setUsername(profile.username);
     setTimezone(profile.timezone);
-  }, [profile]);
+  }
 
   const handlePickAvatar = async () => {
     if (!session?.user || avatarBusy) return;

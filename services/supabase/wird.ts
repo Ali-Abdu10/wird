@@ -191,7 +191,7 @@ export async function getMyDashboard(): Promise<AuthResult<DashboardSummary>> {
       my_longest_streak: number;
       active_plan: PlanRow | null;
     }>;
-    recent_activity: Array<{
+    recent_activity: {
       id: string;
       user_id: string;
       username: string;
@@ -201,8 +201,9 @@ export async function getMyDashboard(): Promise<AuthResult<DashboardSummary>> {
       group_name: string | null;
       action: string;
       summary: string;
+      metadata?: { group_name?: string; wird_date?: string; days?: number } | null;
       created_at: string;
-    }>;
+    }[];
   };
 
   return {
@@ -246,6 +247,7 @@ export async function getMyDashboard(): Promise<AuthResult<DashboardSummary>> {
         groupName: item.group_name,
         action: item.action,
         summary: item.summary,
+        metadata: item.metadata ?? {},
         createdAt: item.created_at,
       })),
     },
@@ -253,33 +255,66 @@ export async function getMyDashboard(): Promise<AuthResult<DashboardSummary>> {
   };
 }
 
+export async function getReadingBookmark(userId: string): Promise<AuthResult<ReadingBookmark | null>> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return unavailable();
+  const { data, error } = await supabase
+    .from("reading_bookmarks")
+    .select("id, user_id, surah_number, ayah_number, page_number, surah_name, juz_number, updated_at")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) return { data: null, error: safeError(error, "Could not load bookmark.") };
+  if (!data) return { data: null, error: null };
+  return {
+    data: {
+      id: data.id,
+      userId: data.user_id,
+      surahNumber: data.surah_number ?? 1,
+      ayahNumber: data.ayah_number ?? 1,
+      pageNumber: data.page_number,
+      surahName: data.surah_name,
+      juzNumber: data.juz_number,
+      updatedAt: data.updated_at,
+    },
+    error: null,
+  };
+}
+
 export async function upsertReadingBookmark(input: {
   userId: string;
+  surahNumber: number;
+  ayahNumber: number;
   pageNumber: number;
   surahName: string;
   juzNumber: number;
+  updatedAt?: string;
 }): Promise<AuthResult<ReadingBookmark>> {
   const supabase = getSupabaseClient();
   if (!supabase) return unavailable();
+  const updatedAt = input.updatedAt ?? new Date().toISOString();
   const { data, error } = await supabase
     .from("reading_bookmarks")
     .upsert(
       {
         user_id: input.userId,
+        surah_number: input.surahNumber,
+        ayah_number: input.ayahNumber,
         page_number: input.pageNumber,
         surah_name: input.surahName.trim(),
         juz_number: input.juzNumber,
-        updated_at: new Date().toISOString(),
+        updated_at: updatedAt,
       },
       { onConflict: "user_id" },
     )
-    .select("id, user_id, page_number, surah_name, juz_number, updated_at")
+    .select("id, user_id, surah_number, ayah_number, page_number, surah_name, juz_number, updated_at")
     .single();
   if (error) return { data: null, error: safeError(error, "Could not save bookmark.") };
   return {
     data: {
       id: data.id,
       userId: data.user_id,
+      surahNumber: data.surah_number ?? input.surahNumber,
+      ayahNumber: data.ayah_number ?? input.ayahNumber,
       pageNumber: data.page_number,
       surahName: data.surah_name,
       juzNumber: data.juz_number,

@@ -84,6 +84,8 @@ export type GroupWirdPlan = {
 export type ReadingBookmark = {
   id: string;
   userId: string;
+  surahNumber: number;
+  ayahNumber: number;
   pageNumber: number;
   surahName: string;
   juzNumber: number;
@@ -115,7 +117,7 @@ export type PersonalStreakState = {
   updatedAt: string;
 };
 
-// Phase 7 — Notifications & Activity
+// Phase 7 — Notifications, Activity & Reminders
 export type NotificationKind =
   | "friend_request"
   | "friend_accepted"
@@ -124,6 +126,15 @@ export type NotificationKind =
   | "wird_completed"
   | "streak_milestone";
 
+export type NotificationData = {
+  actor_id?: string;
+  actor_name?: string;
+  group_name?: string;
+  invitation_id?: string;
+  days?: number;
+  wird_date?: string;
+};
+
 export type AppNotification = {
   id: string;
   userId: string;
@@ -131,17 +142,37 @@ export type AppNotification = {
   title: string;
   body: string;
   groupId: string | null;
+  data: NotificationData;
   isRead: boolean;
   createdAt: string;
+};
+
+export type ActivityMetadata = {
+  group_name?: string;
+  wird_date?: string;
+  days?: number;
 };
 
 export type ActivityItem = {
   id: string;
   userId: string;
+  username?: string;
+  displayName?: string;
+  avatarUrl?: string | null;
   groupId: string | null;
+  groupName?: string | null;
   action: string;
   summary: string;
+  metadata: ActivityMetadata;
   createdAt: string;
+};
+
+export type NotificationPreferences = {
+  reminderEnabled: boolean;
+  reminderHour: number;
+  reminderMinute: number;
+  quietEncouragement: boolean;
+  updatedAt?: string;
 };
 
 export type GroupMemberSummary = {
@@ -210,6 +241,7 @@ export type DashboardActivity = {
   groupName: string | null;
   action: string;
   summary: string;
+  metadata: ActivityMetadata;
   createdAt: string;
 };
 

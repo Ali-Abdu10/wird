@@ -15,7 +15,7 @@ import { useLocalization } from "@/lib/localization-provider";
 import { requestPasswordReset } from "@/services/supabase/auth";
 
 export default function ForgotPasswordScreen() {
-  const { language } = useLocalization();
+  const { language, t } = useLocalization();
   const isAr = language === "ar";
   const colors = useColors();
 
@@ -25,9 +25,7 @@ export default function ForgotPasswordScreen() {
 
   const submit = async () => {
     if (!validateEmail(email)) {
-      setMessage(
-        isAr ? "أدخل بريداً إلكترونياً صحيحاً." : "Enter a valid email address.",
-      );
+      setMessage(t("validation.email"));
       return;
     }
     setLoading(true);

@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Link, router, useFocusEffect } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Image, Text, View } from "react-native";
 
 import { AppScreen } from "@/components/ui/app-screen";
@@ -25,6 +25,11 @@ import {
   weekdayLabel,
 } from "@/lib/format";
 import { useLocalization } from "@/lib/localization-provider";
+import { formatActivitySummary } from "@/lib/localized-events";
+import {
+  getUnreadNotificationCount,
+  subscribeToNotifications,
+} from "@/services/supabase/notifications";
 import { getMyDashboard, recordWirdCompletion } from "@/services/supabase/wird";
 import type { DashboardSummary } from "@/types/domain";
 
@@ -33,15 +38,24 @@ const logoIcon = require("@/assets/images/wird-logo-mark.png");
 export default function HomeScreen() {
   const { profile, session } = useAuth();
   const colors = useColors();
-  const { language } = useLocalization();
+  const { language, t } = useLocalization();
   const isAr = language === "ar";
   const userId = session?.user?.id ?? "";
 
   const [dashboard, setDashboard] = useState<DashboardSummary | null>(null);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+
+  const loadUnread = useCallback(async () => {
+    if (!userId) return;
+    const res = await getUnreadNotificationCount(userId);
+    if (!res.error && typeof res.data === "number") {
+      setUnreadCount(res.data);
+    }
+  }, [userId]);
 
   const load = useCallback(async () => {
     setError(null);
@@ -61,8 +75,16 @@ export default function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       void load();
-    }, [load]),
+      void loadUnread();
+    }, [load, loadUnread]),
   );
+
+  useEffect(() => {
+    if (!userId) return;
+    return subscribeToNotifications(userId, () => {
+      void loadUnread();
+    });
+  }, [userId, loadUnread]);
 
   // Pick the primary group: first group with an active plan not yet completed today,
   // otherwise first group with an active plan, otherwise first group overall.
@@ -139,7 +161,8 @@ export default function HomeScreen() {
           </View>
           <IconButton
             icon="notifications-outline"
-            accessibilityLabel={isAr ? "الإشعارات" : "Notifications"}
+            badgeCount={unreadCount}
+            accessibilityLabel={t("notifications.title")}
             onPress={() => router.push("/notifications" as never)}
           />
         </View>
@@ -263,7 +286,7 @@ export default function HomeScreen() {
 
                 <View className="flex-row items-center gap-3">
                   <Link
-                    href="/quran"
+                    href={`/quran?groupId=${primaryGroup.id}` as never}
                     className="flex-1 rounded-2xl bg-primary px-4 py-3.5 text-center text-[15px] font-bold text-background"
                   >
                     {isAr ? "افتح المصحف" : "Open Quran"}
@@ -486,20 +509,27 @@ export default function HomeScreen() {
                       <View className="flex-1">
                         <Text className="font-bold text-foreground">
                           {item.userId === userId
-                            ? isAr
-                              ? "أنت"
-                              : "You"
+                            ? t("common.you")
                             : item.displayName}
                         </Text>
                         <Text className="text-xs text-muted">
-                          {item.groupName
-                            ? `${item.groupName} · ${item.createdAt.slice(0, 10)}`
-                            : item.createdAt.slice(0, 10)}
+                          {formatActivitySummary(item, language)} ·{" "}
+                          {item.createdAt.slice(0, 10)}
                         </Text>
                       </View>
                       <Pill
-                        label={isAr ? "أتمّ وِرده" : "Completed"}
-                        tone="success"
+                        label={
+                          item.action === "streak_milestone" && item.metadata?.days
+                            ? t("activity.milestoneBadge", {
+                                days: item.metadata.days,
+                              })
+                            : t("activity.completedBadge")
+                        }
+                        tone={
+                          item.action === "streak_milestone"
+                            ? "accent"
+                            : "success"
+                        }
                       />
                     </View>
                   ))}
