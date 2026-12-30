@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, afterEach, vi } from "vitest";
 
 import {
   APP_SCHEME,
   AUTH_CALLBACK_URL,
   PASSWORD_RECOVERY_URL,
+  authRedirectUrl,
   parseAuthCallbackParams,
 } from "../config/deep-links";
 
@@ -54,5 +55,21 @@ describe("deep-links config and callback parsing", () => {
     expect(parsed.code).toBeUndefined();
     expect(parsed.accessToken).toBeUndefined();
     expect(parsed.refreshToken).toBeUndefined();
+  });
+});
+
+describe("authRedirectUrl", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("uses the app scheme on native, which has no web origin", () => {
+    vi.stubGlobal("window", {});
+    expect(authRedirectUrl()).toBe(AUTH_CALLBACK_URL);
+    expect(authRedirectUrl("recovery")).toBe(PASSWORD_RECOVERY_URL);
+  });
+
+  it("returns to the current site on web", () => {
+    vi.stubGlobal("window", { location: { origin: "https://wird.example" } });
+    expect(authRedirectUrl()).toBe("https://wird.example/auth/callback");
+    expect(authRedirectUrl("recovery")).toBe("https://wird.example/auth/callback?type=recovery");
   });
 });

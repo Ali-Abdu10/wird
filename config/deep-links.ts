@@ -3,6 +3,17 @@ export const AUTH_CALLBACK_PATH = "auth/callback";
 export const AUTH_CALLBACK_URL = `${APP_SCHEME}://${AUTH_CALLBACK_PATH}`;
 export const PASSWORD_RECOVERY_URL = `${AUTH_CALLBACK_URL}?type=recovery`;
 
+/**
+ * Redirect target for Supabase auth emails. Browsers cannot open the native
+ * `wird://` scheme, so web builds return to their own origin instead. The URL
+ * must also be listed in Supabase Auth > URL Configuration > Redirect URLs.
+ */
+export function authRedirectUrl(type?: "recovery"): string {
+  const origin = typeof window === "undefined" ? undefined : window.location?.origin;
+  const base = origin?.startsWith("http") ? `${origin}/${AUTH_CALLBACK_PATH}` : AUTH_CALLBACK_URL;
+  return type ? `${base}?type=${type}` : base;
+}
+
 export type AuthCallbackParams = {
   type?: string;
   code?: string;

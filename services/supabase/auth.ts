@@ -1,6 +1,6 @@
 import type { Session, User } from "@supabase/supabase-js";
 
-import { AUTH_CALLBACK_URL, PASSWORD_RECOVERY_URL } from "@/config/deep-links";
+import { authRedirectUrl } from "@/config/deep-links";
 import { getSupabaseClient } from "@/services/supabase/client";
 import { safeError, unavailable, type ServiceResult } from "@/services/supabase/errors";
 import type { UserProfile } from "@/types/domain";
@@ -15,7 +15,7 @@ export async function register(input: { email: string; password: string; display
       email: input.email.trim().toLowerCase(),
       password: input.password,
       options: {
-        emailRedirectTo: AUTH_CALLBACK_URL,
+        emailRedirectTo: authRedirectUrl(),
         data: { display_name: input.displayName.trim(), username: input.username.trim(), timezone: input.timezone },
       },
     });
@@ -51,7 +51,7 @@ export async function resendVerification(email: string): Promise<AuthResult<true
   const { error } = await supabase.auth.resend({
     type: "signup",
     email: email.trim().toLowerCase(),
-    options: { emailRedirectTo: AUTH_CALLBACK_URL },
+    options: { emailRedirectTo: authRedirectUrl() },
   });
   return error ? { data: null, error: safeError(error) } : { data: true, error: null };
 }
@@ -59,7 +59,7 @@ export async function resendVerification(email: string): Promise<AuthResult<true
 export async function requestPasswordReset(email: string): Promise<AuthResult<true>> {
   const supabase = getSupabaseClient();
   if (!supabase) return unavailable();
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: PASSWORD_RECOVERY_URL });
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: authRedirectUrl("recovery") });
   return error ? { data: null, error: safeError(error) } : { data: true, error: null };
 }
 
