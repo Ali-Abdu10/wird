@@ -3,7 +3,6 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 
 import { AuthGuard } from "@/components/auth-guard";
 import { ScreenContainer } from "@/components/screen-container";
-import { ThemedView } from "@/components/themed-view";
 import {
   Card,
   Pill,
@@ -210,7 +209,7 @@ export default function ThemeLabScreen() {
             </Card>
 
             {/* Live Palette Swatches */}
-            <ThemedView className="rounded-3xl border border-border p-5">
+            <View className="rounded-3xl border border-border bg-surface p-5">
               <Text className="text-lg font-bold text-foreground">
                 Palette tokens
               </Text>
@@ -222,7 +221,7 @@ export default function ThemeLabScreen() {
                   <ColorSwatch key={item.name} name={item.name} value={item.value} />
                 ))}
               </View>
-            </ThemedView>
+            </View>
           </View>
         </ScrollView>
       </ScreenContainer>
