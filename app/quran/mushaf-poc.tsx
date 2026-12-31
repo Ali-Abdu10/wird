@@ -1,7 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useFonts } from "expo-font";
 import { useRouter } from "expo-router";
-import { ActivityIndicator, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
 
 import { AuthGuard } from "@/components/auth-guard";
 import { useColors } from "@/hooks/use-colors";
@@ -28,6 +36,117 @@ type MushafPage = {
 };
 
 const page = pageData as MushafPage;
+const MAX_GLYPH_FONT_SIZE = 32;
+const MIN_GLYPH_FONT_SIZE = 17;
+const PAGE_HEIGHT_RATIO = 1.42;
+
+function MeasuredMushafLine({
+  line,
+  availableWidth,
+  colors,
+}: {
+  line: MushafLine;
+  availableWidth: number;
+  colors: ReturnType<typeof useColors>;
+}) {
+  const glyphText = line.glyphs.map((glyph) => glyph.text).join(" ");
+  const [fontSize, setFontSize] = useState(MAX_GLYPH_FONT_SIZE);
+  const [measurementComplete, setMeasurementComplete] = useState(false);
+  const [doesNotFit, setDoesNotFit] = useState(false);
+  const measurementHandled = useRef(false);
+
+  useEffect(() => {
+    measurementHandled.current = false;
+    setFontSize(MAX_GLYPH_FONT_SIZE);
+    setMeasurementComplete(false);
+    setDoesNotFit(false);
+  }, [glyphText, availableWidth]);
+
+  return (
+    <View
+      style={{
+        width: "100%",
+        minHeight: MAX_GLYPH_FONT_SIZE * 1.55,
+        alignItems: "center",
+        justifyContent: "center",
+        overflow: "hidden",
+      }}
+    >
+      {!measurementComplete ? (
+        <Text
+          accessible={false}
+          allowFontScaling={false}
+          onTextLayout={(event) => {
+            if (measurementHandled.current) return;
+            const measuredWidth = event.nativeEvent.lines[0]?.width;
+            if (!measuredWidth || !Number.isFinite(measuredWidth)) return;
+
+            measurementHandled.current = true;
+            const fittedSize =
+              measuredWidth <= availableWidth
+                ? MAX_GLYPH_FONT_SIZE
+                : MAX_GLYPH_FONT_SIZE * (availableWidth / measuredWidth);
+            const nextSize = Math.min(
+              MAX_GLYPH_FONT_SIZE,
+              Math.max(MIN_GLYPH_FONT_SIZE, fittedSize),
+            );
+
+            setFontSize(nextSize);
+            setDoesNotFit(measuredWidth * (nextSize / MAX_GLYPH_FONT_SIZE) > availableWidth + 1);
+            setMeasurementComplete(true);
+          }}
+          style={{
+            position: "absolute",
+            top: -10000,
+            left: 0,
+            width: 10000,
+            opacity: 0,
+            fontFamily: "MushafPageOne",
+            fontSize: MAX_GLYPH_FONT_SIZE,
+            lineHeight: MAX_GLYPH_FONT_SIZE * 1.5,
+            writingDirection: "rtl",
+            includeFontPadding: false,
+          }}
+        >
+          {glyphText}
+        </Text>
+      ) : (
+        <>
+          <Text
+            selectable
+            allowFontScaling={false}
+            numberOfLines={1}
+            ellipsizeMode="clip"
+            style={{
+              width: "100%",
+              color: colors.textPrimary,
+              fontFamily: "MushafPageOne",
+              fontSize,
+              lineHeight: fontSize * 1.55,
+              textAlign: line.centered ? "center" : "right",
+              writingDirection: "rtl",
+              includeFontPadding: false,
+            }}
+          >
+            {glyphText}
+          </Text>
+          {doesNotFit ? (
+            <Text
+              style={{
+                color: "#B45309",
+                fontSize: 10,
+                textAlign: "center",
+                marginTop: 2,
+              }}
+            >
+              تعذّر احتواء هذا السطر دون قص — يلزم فحص قياس الخط
+            </Text>
+          ) : null}
+        </>
+      )}
+    </View>
+  );
+}
 
 function MushafPagePreview() {
   const colors = useColors();
@@ -39,7 +158,10 @@ function MushafPagePreview() {
     MushafPageOne: require("../../assets/quran/mushaf-poc/fonts/p1.ttf"),
   });
 
-  const glyphFontSize = Math.min(34, Math.max(23, width * 0.078));
+  const pageWidth = Math.max(280, Math.min(width - 32, 480));
+  const pageHeight = pageWidth * PAGE_HEIGHT_RATIO;
+  const pageHorizontalPadding = pageWidth * 0.075;
+  const textWidth = pageWidth - pageHorizontalPadding * 2;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -95,7 +217,7 @@ function MushafPagePreview() {
       <ScrollView
         contentContainerStyle={{
           alignItems: "center",
-          paddingHorizontal: spacing.lg,
+          paddingHorizontal: spacing.md,
           paddingTop: spacing.lg,
           paddingBottom: spacing.xxl,
           gap: spacing.md,
@@ -130,83 +252,68 @@ function MushafPagePreview() {
         ) : (
           <View
             style={{
-              width: "100%",
-              maxWidth: 430,
-              minHeight: 510,
-              paddingHorizontal: spacing.lg,
-              paddingVertical: spacing.xl,
-              borderRadius: 18,
-              borderWidth: 1,
-              borderColor: colors.border,
-              backgroundColor: colors.surface,
-              justifyContent: "center",
-              gap: spacing.sm,
+              width: pageWidth,
+              height: pageHeight,
+              padding: 5,
+              borderWidth: 2,
+              borderColor: "#B88950",
+              backgroundColor: "#FBFAF5",
               shadowColor: "#000000",
-              shadowOpacity: 0.06,
-              shadowRadius: 12,
-              shadowOffset: { width: 0, height: 4 },
-              elevation: 2,
+              shadowOpacity: 0.08,
+              shadowRadius: 14,
+              shadowOffset: { width: 0, height: 5 },
+              elevation: 3,
             }}
           >
-            {page.lines.map((line) => {
-              if (line.type === "surah_name") {
-                return (
-                  <View
-                    key={line.lineNumber}
-                    style={{
-                      minHeight: 54,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      marginBottom: spacing.sm,
-                    }}
-                  >
-                    <Text
+            <View
+              style={{
+                flex: 1,
+                borderWidth: 1,
+                borderColor: "#D8C7A9",
+                paddingHorizontal: pageHorizontalPadding - 5,
+                paddingVertical: pageHeight * 0.065,
+                justifyContent: "space-evenly",
+              }}
+            >
+              {page.lines.map((line) => {
+                if (line.type === "surah_name") {
+                  return (
+                    <View
+                      key={line.lineNumber}
                       style={{
-                        color: colors.textPrimary,
-                        fontSize: 25,
-                        fontWeight: "700",
-                        textAlign: "center",
+                        minHeight: MAX_GLYPH_FONT_SIZE * 1.7,
+                        alignItems: "center",
+                        justifyContent: "center",
                       }}
                     >
-                      {isAr ? "سُورَةُ الْفَاتِحَةِ" : "Al-Fatihah"}
-                    </Text>
-                  </View>
-                );
-              }
+                      <Text
+                        style={{
+                          color: "#263B31",
+                          fontSize: Math.min(24, pageWidth * 0.055),
+                          fontWeight: "700",
+                          textAlign: "center",
+                        }}
+                      >
+                        {isAr ? "سُورَةُ الْفَاتِحَةِ" : "Al-Fatihah"}
+                      </Text>
+                    </View>
+                  );
+                }
 
-              const glyphText = line.glyphs.map((glyph) => glyph.text).join(" ");
-              return (
-                <View
-                  key={line.lineNumber}
-                  style={{
-                    minHeight: glyphFontSize * 1.75,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <Text
-                    selectable
-                    allowFontScaling={false}
-                    style={{
-                      width: "100%",
-                      color: colors.textPrimary,
-                      fontFamily: "MushafPageOne",
-                      fontSize: glyphFontSize,
-                      lineHeight: glyphFontSize * 1.65,
-                      textAlign: line.centered ? "center" : "right",
-                      writingDirection: "rtl",
-                      includeFontPadding: false,
-                    }}
-                  >
-                    {glyphText}
-                  </Text>
-                </View>
-              );
-            })}
+                return (
+                  <MeasuredMushafLine
+                    key={line.lineNumber}
+                    line={line}
+                    availableWidth={textWidth}
+                    colors={colors}
+                  />
+                );
+              })}
+            </View>
           </View>
         )}
 
-        <View style={{ width: "100%", maxWidth: 430, gap: spacing.xs }}>
+        <View style={{ width: "100%", maxWidth: 480, gap: spacing.xs }}>
           <Text style={[typography.caption, { color: colors.textSecondary, textAlign: "center" }]}>
             {isAr
               ? `مصدر التخطيط: QUL KFGQPC V1 · ${page.lineCount} أسطر · 36 رمز كلمة`
@@ -214,8 +321,8 @@ function MushafPagePreview() {
           </Text>
           <Text style={[typography.caption, { color: colors.textSecondary, textAlign: "center" }]}>
             {isAr
-              ? "هذه معاينة تقنية للصفحة الأولى وليست بعدُ تخطيطاً نهائياً مطابقاً للطباعة."
-              : "Technical preview only; final print-accurate page geometry is not implemented yet."}
+              ? "قياس تجريبي لكل سطر على حدة؛ يلزم التحقق بصرياً على Android والويب."
+              : "Per-line fit measurement; visual verification on Android and web is still required."}
           </Text>
         </View>
       </ScrollView>
