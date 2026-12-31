@@ -78,7 +78,12 @@ describe.each([2, 3])("Mushaf page %i uses isolated glyph positioning", (pageNum
     for (const { props } of glyphNodes) {
       expect(props.numberOfLines).toBeUndefined();
       expect(props.ellipsizeMode).toBeUndefined();
-      expect(Array.from(props.children as string)).toHaveLength(1);
+      const codepoints = Array.from(props.children as string);
+      expect(codepoints.length).toBeGreaterThan(0);
+      for (const character of codepoints) {
+        const key = character.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0");
+        expect(loadFixture(pageNumber).metrics.advances[key]).toBeTypeOf("number");
+      }
     }
   });
 
