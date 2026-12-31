@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
+import { Link } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 
@@ -276,6 +277,29 @@ export default function QuranReaderScreen() {
               <Text style={[typography.label, { color: colors.textPrimary }]}>A+</Text>
             </Pressable>
           </View>
+
+          <Link href="/quran/mushaf-poc" asChild>
+            <Pressable
+              accessibilityRole="button"
+              style={({ pressed }) => ({
+                minHeight: sizing.buttonHeight,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: spacing.sm,
+                borderRadius: sizing.controlRadius,
+                borderWidth: 1,
+                borderColor: colors.border,
+                backgroundColor: pressed ? colors.surfaceSecondary : colors.surface,
+                opacity: pressed ? 0.82 : 1,
+              })}
+            >
+              <Ionicons name="book-outline" size={18} color={colors.primaryText} />
+              <Text style={[typography.button, { color: colors.primaryText }]}>
+                {isAr ? "معاينة صفحة المصحف (تجريبي)" : "Preview Mushaf page (PoC)"}
+              </Text>
+            </Pressable>
+          </Link>
 
           {feedback ? <FeedbackBanner message={feedback} tone="info" /> : null}
 
