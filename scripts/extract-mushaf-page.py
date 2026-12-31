@@ -63,14 +63,26 @@ def main() -> None:
         glyph_map = json.load(handle)
 
     glyphs_by_id = {}
+    locations_by_id = {}
     for location, item in glyph_map.items():
         word_id = item.get("id")
         glyph_text = item.get("text")
-        if isinstance(word_id, int) and isinstance(glyph_text, str):
-            glyphs_by_id[word_id] = {
-                "location": location,
-                "text": glyph_text,
-            }
+        if not isinstance(word_id, int) or isinstance(word_id, bool):
+            raise SystemExit(f"Invalid word ID for glyph location {location}")
+        if not isinstance(item.get("location"), str) or item["location"] != location:
+            raise SystemExit(f"Glyph key/location mismatch at {location}")
+        if not isinstance(glyph_text, str) or not glyph_text:
+            raise SystemExit(f"Empty or invalid glyph text at {location}")
+        if word_id in glyphs_by_id:
+            raise SystemExit(
+                f"Duplicate word ID {word_id}: "
+                f"{locations_by_id[word_id]} and {location}"
+            )
+        glyphs_by_id[word_id] = {
+            "location": location,
+            "text": glyph_text,
+        }
+        locations_by_id[word_id] = location
 
     output_lines = []
     missing_ids = []
