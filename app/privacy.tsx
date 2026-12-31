@@ -1,11 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
 import { Text, View } from "react-native";
 
-import { AppScreen } from "@/components/ui/app-screen";
-import { Card, IconButton } from "@/components/ui/wird-ui";
+import { Card, Screen, ScreenHeader } from "@/components/ui";
 import { useColors } from "@/hooks/use-colors";
 import { useLocalization } from "@/lib/localization-provider";
+import { radii, spacing, typography } from "@/theme";
 
 const SECTIONS = [
   {
@@ -50,47 +49,55 @@ export default function PrivacyScreen() {
   const colors = useColors();
   const { language, isRTL } = useLocalization();
   const isAr = language === "ar";
+  const textAlign = isRTL ? "right" : "left";
+  const writingDirection = isRTL ? "rtl" : "ltr";
 
   return (
-    <AppScreen>
-      <View className="gap-6">
-        <View className="flex-row items-center gap-3">
-          <IconButton
-            icon={isRTL ? "arrow-forward" : "arrow-back"}
-            accessibilityLabel={isAr ? "رجوع" : "Back"}
-            onPress={() => router.back()}
-          />
-          <View className="flex-1 gap-0.5">
-            <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
-              {isAr ? "الأمان والثقة" : "Trust & safety"}
-            </Text>
-            <Text className="text-2xl font-bold text-foreground">
-              {isAr ? "الخصوصية" : "Privacy"}
-            </Text>
-          </View>
-        </View>
+    <Screen>
+      <View style={{ gap: spacing.xxl }}>
+        <ScreenHeader
+          showBack
+          eyebrow={isAr ? "الأمان والثقة" : "Trust & safety"}
+          title={isAr ? "الخصوصية" : "Privacy"}
+        />
 
-        <View className="gap-3">
+        <View style={{ gap: spacing.md }}>
           {SECTIONS.map((section) => (
-            <Card key={section.titleEn} className="gap-2.5 p-5">
-              <View className="flex-row items-center gap-3">
+            <Card key={section.titleEn} style={{ gap: spacing.sm + 2 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
                 <View
-                  style={{ backgroundColor: `${colors.primary}14` }}
-                  className="h-10 w-10 items-center justify-center rounded-xl"
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: radii.sm + 2,
+                    backgroundColor: colors.surfaceSecondary,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
                 >
-                  <Ionicons name={section.icon} size={20} color={colors.primary} />
+                  <Ionicons name={section.icon} size={20} color={colors.primaryText} />
                 </View>
-                <Text className="flex-1 text-base font-bold text-foreground">
+                <Text
+                  style={[
+                    typography.cardTitle,
+                    { flex: 1, color: colors.textPrimary, textAlign, writingDirection },
+                  ]}
+                >
                   {isAr ? section.titleAr : section.titleEn}
                 </Text>
               </View>
-              <Text className="text-sm leading-6 text-muted">
+              <Text
+                style={[
+                  typography.body,
+                  { color: colors.textSecondary, textAlign, writingDirection },
+                ]}
+              >
                 {isAr ? section.bodyAr : section.bodyEn}
               </Text>
             </Card>
           ))}
         </View>
       </View>
-    </AppScreen>
+    </Screen>
   );
 }

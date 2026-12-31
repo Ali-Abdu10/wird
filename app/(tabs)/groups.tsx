@@ -1,20 +1,24 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Link, useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { Modal, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
-import { AppScreen } from "@/components/ui/app-screen";
 import {
+  AppModal,
   Avatar,
+  Badge,
   Card,
+  Divider,
   EmptyState,
-  InputField,
-  Pill,
+  FeedbackBanner,
   PrimaryButton,
+  Screen,
+  ScreenHeader,
   SecondaryButton,
   SectionHeader,
   Skeleton,
-} from "@/components/ui/wird-ui";
+  TextInputField,
+} from "@/components/ui";
 import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/lib/auth-provider";
 import { shortInitials } from "@/lib/format";
@@ -25,6 +29,7 @@ import {
   listMyGroups,
   respondToGroupInvitation,
 } from "@/services/supabase/social";
+import { radii, spacing, typography } from "@/theme";
 import type { Group, GroupInvitation } from "@/types/domain";
 
 export default function GroupsScreen() {
@@ -33,6 +38,8 @@ export default function GroupsScreen() {
   const isAr = language === "ar";
   const colors = useColors();
   const userId = session?.user?.id ?? "";
+  const textAlign = isRTL ? "right" : "left";
+  const writingDirection = isRTL ? "rtl" : "ltr";
 
   const [groups, setGroups] = useState<Group[]>([]);
   const [invitations, setInvitations] = useState<GroupInvitation[]>([]);
@@ -135,97 +142,81 @@ export default function GroupsScreen() {
   };
 
   return (
-    <AppScreen>
-      <View className="gap-6">
-        {/* Header */}
-        <View className="flex-row items-end justify-between gap-4">
-          <View className="flex-1 gap-1">
-            <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
-              {isAr ? "وتيرة مشتركة" : "Shared rhythm"}
-            </Text>
-            <Text className="text-3xl font-bold text-foreground">
-              {isAr ? "المجموعات" : "Groups"}
-            </Text>
-          </View>
-          <PrimaryButton
-            title={isAr ? "مجموعة جديدة" : "New group"}
-            icon="add"
-            compact
-            onPress={() => setShowCreate(true)}
-          />
-        </View>
+    <Screen>
+      <View style={{ gap: spacing.xxl }}>
+        <ScreenHeader
+          eyebrow={isAr ? "وتيرة مشتركة" : "Shared rhythm"}
+          title={isAr ? "المجموعات" : "Groups"}
+          actionIcon="add"
+          actionVariant="filled"
+          actionLabel={isAr ? "مجموعة جديدة" : "New group"}
+          onAction={() => setShowCreate(true)}
+        />
 
-        {/* Emerald Brand Summary Banner */}
-        <View
-          style={{
-            backgroundColor: colors.primary,
-            shadowColor: colors.primary,
-            shadowOffset: { width: 0, height: 10 },
-            shadowOpacity: 0.18,
-            shadowRadius: 20,
-            elevation: 5,
-          }}
-          className="rounded-3xl p-5"
-        >
-          <View className="flex-row items-start justify-between gap-3">
-            <View className="flex-1 gap-1">
+        <Card style={{ gap: spacing.sm }}>
+          <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: spacing.md }}>
+            <View style={{ flex: 1, gap: spacing.xs }}>
               <Text
-                style={{ color: colors.background, opacity: 0.78 }}
-                className="text-xs font-bold uppercase tracking-[1.5px]"
+                style={[
+                  typography.eyebrow,
+                  {
+                    color: colors.primaryText,
+                    textAlign,
+                    writingDirection,
+                    letterSpacing: isRTL ? 0 : 1.5,
+                    textTransform: isRTL ? "none" : "uppercase",
+                  },
+                ]}
               >
                 {isAr ? "حلقات قراءة خاصة" : "PRIVATE READING CIRCLES"}
               </Text>
               <Text
-                style={{ color: colors.background }}
-                className="mt-1 text-4xl font-bold"
+                style={[
+                  typography.display,
+                  { color: colors.textPrimary, textAlign, writingDirection },
+                ]}
               >
                 {groups.length}
               </Text>
             </View>
             <View
-              style={{ backgroundColor: `${colors.accent}38` }}
-              className="h-12 w-12 items-center justify-center rounded-2xl"
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: radii.control,
+                backgroundColor: colors.surfaceSecondary,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
             >
-              <Ionicons name="people-circle-outline" size={26} color={colors.background} />
+              <Ionicons name="people-circle-outline" size={24} color={colors.primaryText} />
             </View>
           </View>
-          <Text
-            style={{ color: colors.background, opacity: 0.85 }}
-            className="mt-2 text-sm leading-5"
-          >
+          <Text style={[typography.caption, { color: colors.textSecondary, textAlign, writingDirection }]}>
             {isAr
               ? "وتيرة قراءة مشتركة تعينك على الثبات، بلا منافسة."
               : "A shared rhythm, never a competition."}
           </Text>
-        </View>
+        </Card>
 
-        {feedback ? (
-          <View className="flex-row items-center gap-2 rounded-2xl bg-success/10 p-3.5">
-            <Ionicons name="checkmark-circle" size={18} color={colors.success} />
-            <Text className="flex-1 text-sm font-bold text-success">{feedback}</Text>
-          </View>
-        ) : null}
+        {feedback ? <FeedbackBanner message={feedback} tone="success" /> : null}
 
-        {/* Error State */}
         {error ? (
-          <Card className="gap-3 border-error/30 bg-error/10 p-4">
-            <Text className="text-sm leading-5 text-error">{error}</Text>
-            <SecondaryButton
-              title={isAr ? "إعادة المحاولة" : "Retry"}
-              compact
-              onPress={() => void load()}
-            />
-          </Card>
+          <FeedbackBanner
+            message={error}
+            tone="error"
+            actionLabel={isAr ? "إعادة المحاولة" : "Retry"}
+            onAction={() => void load()}
+          />
         ) : null}
 
-        {/* List / Loading / Empty */}
         {loading ? (
-          <View className="gap-3">
+          <View style={{ gap: spacing.md }}>
             <Skeleton height={18} width="40%" />
-            <Card className="gap-3 p-4">
-              <View className="flex-row items-center gap-3">
-                <Skeleton height={48} width={48} borderRadius={24} />
-                <View className="flex-1 gap-2">
+            <Card>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+                <Skeleton height={44} width={44} borderRadius={22} />
+                <View style={{ flex: 1, gap: spacing.sm }}>
                   <Skeleton height={16} width="55%" />
                   <Skeleton height={12} width="75%" />
                 </View>
@@ -243,43 +234,31 @@ export default function GroupsScreen() {
                       : `Group invitations (${incomingInvites.length})`
                   }
                 />
-                <Card variant="elevated" className="gap-4 p-4">
+                <Card style={{ gap: spacing.lg }}>
                   {incomingInvites.map((invite, idx) => (
-                    <View
-                      key={invite.id}
-                      style={
-                        idx > 0
-                          ? {
-                              borderTopWidth: 1,
-                              borderTopColor: colors.border,
-                              paddingTop: 14,
-                            }
-                          : undefined
-                      }
-                      className="gap-3"
-                    >
-                      <View className="flex-row items-center gap-3">
+                    <View key={invite.id} style={{ gap: spacing.md }}>
+                      {idx > 0 ? <Divider /> : null}
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
                         <Avatar
                           initials={shortInitials(invite.groupId, invite.groupName)}
-                          color={colors.accent}
+                          tone="brass"
                           size={44}
                         />
-                        <View className="flex-1 gap-0.5">
-                          <Text className="font-bold text-foreground">
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <Text style={[typography.bodyStrong, { color: colors.textPrimary, textAlign, writingDirection }]}>
                             {invite.groupName}
                           </Text>
-                          <Text className="text-xs text-muted">
+                          <Text style={[typography.caption, { color: colors.textSecondary, textAlign, writingDirection }]}>
                             {isAr
                               ? `دعوة من ${invite.inviter.displayName}`
                               : `Invited by ${invite.inviter.displayName}`}
                           </Text>
                         </View>
                       </View>
-                      <View className="flex-row gap-2">
-                        <View className="flex-1">
+                      <View style={{ flexDirection: "row", gap: spacing.md }}>
+                        <View style={{ flex: 1 }}>
                           <PrimaryButton
                             title={isAr ? "قبول" : "Accept"}
-                            compact
                             loading={busyInviteId === invite.id}
                             disabled={busyInviteId === invite.id}
                             onPress={() =>
@@ -287,10 +266,9 @@ export default function GroupsScreen() {
                             }
                           />
                         </View>
-                        <View className="flex-1">
+                        <View style={{ flex: 1 }}>
                           <SecondaryButton
                             title={isAr ? "رفض" : "Decline"}
-                            compact
                             disabled={busyInviteId === invite.id}
                             onPress={() =>
                               void handleRespondInvite(invite.id, "declined")
@@ -313,42 +291,43 @@ export default function GroupsScreen() {
                 }
               />
               {groups.length > 0 ? (
-                groups.map((group) => (
-                  <Link
-                    key={group.id}
-                    href={`/group/${group.id}` as never}
-                    className="mb-3"
-                  >
-                    <Card variant="elevated" className="w-full p-4">
-                      <View className="flex-row items-center gap-3">
+                <View style={{ gap: spacing.md }}>
+                  {groups.map((group) => (
+                    <Pressable
+                      key={group.id}
+                      accessibilityRole="button"
+                      onPress={() => router.push(`/group/${group.id}` as never)}
+                      style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
+                    >
+                      <Card style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
                         <Avatar
                           initials={shortInitials(group.id, group.name)}
-                          color={colors.primary}
-                          size={48}
+                          tone="primary"
+                          size={44}
                         />
-                        <View className="flex-1 gap-0.5">
-                          <Text className="text-base font-bold text-foreground">
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <Text style={[typography.bodyStrong, { color: colors.textPrimary, textAlign, writingDirection }]}>
                             {group.name}
                           </Text>
-                          <Text className="text-xs leading-4 text-muted">
+                          <Text style={[typography.caption, { color: colors.textSecondary, textAlign, writingDirection }]}>
                             {group.description ||
                               (isAr
                                 ? `المنطقة الزمنية: ${group.timezone}`
                                 : `Timezone: ${group.timezone}`)}
                           </Text>
                         </View>
-                        <View className="items-end gap-1.5">
-                          <Pill label={isAr ? "خاصة" : "Private"} tone="primary" />
+                        <View style={{ alignItems: isRTL ? "flex-start" : "flex-end", gap: spacing.xs }}>
+                          <Badge label={isAr ? "خاصة" : "Private"} tone="primary" />
                           <Ionicons
                             name={isRTL ? "chevron-back" : "chevron-forward"}
                             size={16}
-                            color={colors.muted}
+                            color={colors.textSecondary}
                           />
                         </View>
-                      </View>
-                    </Card>
-                  </Link>
-                ))
+                      </Card>
+                    </Pressable>
+                  ))}
+                </View>
               ) : (
                 <EmptyState
                   icon="people-circle-outline"
@@ -367,65 +346,47 @@ export default function GroupsScreen() {
         )}
       </View>
 
-      {/* Create Group Modal */}
-      <Modal
+      <AppModal
         visible={showCreate}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowCreate(false)}
+        onClose={() => setShowCreate(false)}
+        presentation="sheet"
+        title={isAr ? "إنشاء مجموعة" : "Create a group"}
       >
-        <View
-          style={{ direction: isRTL ? "rtl" : "ltr" }}
-          className="flex-1 justify-end bg-black/45"
-        >
-          <View className="gap-5 rounded-t-[32px] border-t border-border bg-background p-6 pb-8">
-            <View className="flex-row items-center justify-between gap-3">
-              <Text className="text-2xl font-bold text-foreground">
-                {isAr ? "إنشاء مجموعة" : "Create a group"}
-              </Text>
-              <SecondaryButton
-                title={isAr ? "إغلاق" : "Close"}
-                compact
-                onPress={() => setShowCreate(false)}
-              />
-            </View>
-            <InputField
-              label={isAr ? "اسم المجموعة" : "Group name"}
-              value={name}
-              onChangeText={setName}
-              placeholder={isAr ? "مثال: ورد الفجر" : "e.g. Morning pages"}
-            />
-            <InputField
-              label={isAr ? "وصف مختصر (اختياري)" : "Description (optional)"}
-              value={description}
-              onChangeText={setDescription}
-              placeholder={
-                isAr
-                  ? "ملاحظة قصيرة عن وتيرة القراءة"
-                  : "A short note about your reading rhythm"
-              }
-            />
-            <Text className="text-xs leading-5 text-muted">
-              {isAr
-                ? `تستخدم المجموعة منطقتك الزمنية: ${profile?.timezone ?? "UTC"}.`
-                : `Your group's daily window uses timezone: ${profile?.timezone ?? "UTC"}.`}
-            </Text>
-            <PrimaryButton
-              title={
-                creating
-                  ? isAr
-                    ? "جارٍ الإنشاء…"
-                    : "Creating…"
-                  : isAr
-                    ? "إنشاء المجموعة"
-                    : "Create group"
-              }
-              loading={creating}
-              onPress={() => void handleCreate()}
-            />
-          </View>
-        </View>
-      </Modal>
-    </AppScreen>
+        <TextInputField
+          label={isAr ? "اسم المجموعة" : "Group name"}
+          value={name}
+          onChangeText={setName}
+          placeholder={isAr ? "مثال: ورد الفجر" : "e.g. Morning pages"}
+        />
+        <TextInputField
+          label={isAr ? "وصف مختصر (اختياري)" : "Description (optional)"}
+          value={description}
+          onChangeText={setDescription}
+          placeholder={
+            isAr
+              ? "ملاحظة قصيرة عن وتيرة القراءة"
+              : "A short note about your reading rhythm"
+          }
+        />
+        <Text style={[typography.caption, { color: colors.textSecondary, textAlign, writingDirection }]}>
+          {isAr
+            ? `تستخدم المجموعة منطقتك الزمنية: ${profile?.timezone ?? "UTC"}.`
+            : `Your group's daily window uses timezone: ${profile?.timezone ?? "UTC"}.`}
+        </Text>
+        <PrimaryButton
+          title={
+            creating
+              ? isAr
+                ? "جارٍ الإنشاء…"
+                : "Creating…"
+              : isAr
+                ? "إنشاء المجموعة"
+                : "Create group"
+          }
+          loading={creating}
+          onPress={() => void handleCreate()}
+        />
+      </AppModal>
+    </Screen>
   );
 }

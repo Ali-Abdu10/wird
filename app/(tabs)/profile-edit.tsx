@@ -3,16 +3,17 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Platform, Text, View } from "react-native";
 
-import { AppScreen } from "@/components/ui/app-screen";
-import { TimezonePickerModal } from "@/components/ui/timezone-picker-modal";
 import {
   Avatar,
   Card,
-  IconButton,
-  InputField,
+  FeedbackBanner,
   PrimaryButton,
+  Screen,
+  ScreenHeader,
   SecondaryButton,
-} from "@/components/ui/wird-ui";
+  TextInputField,
+  TimezonePickerModal,
+} from "@/components/ui";
 import { validateDisplayName, validateUsername } from "@/features/auth/validation";
 import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/lib/auth-provider";
@@ -23,12 +24,15 @@ import {
   updateProfile,
   uploadAvatar,
 } from "@/services/supabase/auth";
+import { spacing, typography } from "@/theme";
 
 export default function ProfileEditScreen() {
   const { profile, session, refreshProfile } = useAuth();
   const { language, isRTL } = useLocalization();
   const isAr = language === "ar";
   const colors = useColors();
+  const textAlign = isRTL ? "right" : "left";
+  const writingDirection = isRTL ? "rtl" : "ltr";
 
   const [displayName, setDisplayName] = useState(profile?.displayName ?? "");
   const [username, setUsername] = useState(profile?.username ?? "");
@@ -150,98 +154,106 @@ export default function ProfileEditScreen() {
   };
 
   return (
-    <AppScreen>
-      <View className="gap-6">
-        <View className="flex-row items-center gap-3">
-          <IconButton
-            icon={isRTL ? "arrow-forward" : "arrow-back"}
-            accessibilityLabel={isAr ? "رجوع" : "Back"}
-            onPress={() => router.back()}
-          />
-          <View className="flex-1 gap-0.5">
-            <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
-              {isAr ? "بياناتك" : "Your details"}
-            </Text>
-            <Text className="text-2xl font-bold text-foreground">
-              {isAr ? "تعديل الملف الشخصي" : "Edit profile"}
-            </Text>
-          </View>
-        </View>
+    <Screen keyboardAvoiding>
+      <View style={{ gap: spacing.xxl }}>
+        <ScreenHeader
+          showBack
+          eyebrow={isAr ? "بياناتك" : "Your details"}
+          title={isAr ? "تعديل الملف الشخصي" : "Edit profile"}
+        />
 
-        {/* Avatar Editor */}
-        <Card className="items-center gap-4 p-5">
+        <Card style={{ alignItems: "center", gap: spacing.lg }}>
           <Avatar
             initials={shortInitials(
               profile?.id ?? session?.user.id ?? "",
               displayName || profile?.displayName,
             )}
-            color={colors.primary}
+            tone="primary"
             size={84}
             imageUrl={profile?.avatarUrl}
           />
-          <View className="flex-row gap-2.5">
-            <SecondaryButton
-              title={
-                avatarBusy
-                  ? isAr
-                    ? "جارٍ الرفع…"
-                    : "Uploading…"
-                  : isAr
-                    ? "تغيير الصورة"
-                    : "Change photo"
-              }
-              compact
-              loading={avatarBusy}
-              onPress={() => void handlePickAvatar()}
-            />
-            {profile?.avatarUrl ? (
+          <View style={{ width: "100%", flexDirection: "row", gap: spacing.md }}>
+            <View style={{ flex: 1 }}>
               <SecondaryButton
-                title={isAr ? "إزالة" : "Remove"}
-                compact
-                disabled={avatarBusy}
-                onPress={() => void handleRemoveAvatar()}
+                title={
+                  avatarBusy
+                    ? isAr
+                      ? "جارٍ الرفع…"
+                      : "Uploading…"
+                    : isAr
+                      ? "تغيير الصورة"
+                      : "Change photo"
+                }
+                loading={avatarBusy}
+                onPress={() => void handlePickAvatar()}
               />
+            </View>
+            {profile?.avatarUrl ? (
+              <View style={{ flex: 1 }}>
+                <SecondaryButton
+                  title={isAr ? "إزالة" : "Remove"}
+                  tone="danger"
+                  disabled={avatarBusy}
+                  onPress={() => void handleRemoveAvatar()}
+                />
+              </View>
             ) : null}
           </View>
-          <Text className="text-center text-xs text-muted">
+          <Text
+            style={[
+              typography.caption,
+              { textAlign: "center", color: colors.textSecondary },
+            ]}
+          >
             {isAr
               ? "يدعم صور JPG وPNG وWebP بحجم أقصى 2 ميجابايت."
               : "Supports JPG, PNG, or WebP up to 2 MB."}
           </Text>
         </Card>
 
-        <View className="gap-4">
-          <InputField
+        <View style={{ gap: spacing.lg }}>
+          <TextInputField
             label={isAr ? "البريد الإلكتروني" : "Email"}
             value={session?.user.email ?? ""}
             editable={false}
           />
-          <InputField
+          <TextInputField
             label={isAr ? "الاسم الظاهر" : "Display name"}
             value={displayName}
             onChangeText={setDisplayName}
             placeholder={isAr ? "اسمك كما يظهر لأصدقائك" : "Your display name"}
           />
-          <InputField
+          <TextInputField
             label={isAr ? "اسم المستخدم" : "Username"}
             value={username}
             onChangeText={setUsername}
             placeholder="yourname"
             autoCapitalize="none"
           />
-          <View className="gap-2">
-            <Text className="text-sm font-bold text-foreground">
+          <View style={{ gap: spacing.sm }}>
+            <Text
+              style={[
+                typography.label,
+                { color: colors.textPrimary, textAlign, writingDirection },
+              ]}
+            >
               {isAr ? "المنطقة الزمنية" : "Timezone"}
             </Text>
             <SecondaryButton
               title={timezone}
+              icon="globe-outline"
               onPress={() => setShowTimezonePicker(true)}
             />
           </View>
         </View>
 
         {profile?.createdAt ? (
-          <Text className="text-xs text-muted">
+          <Text
+            style={[
+              typography.caption,
+              { color: colors.textSecondary, textAlign, writingDirection },
+            ]}
+          >
             {isAr
               ? `تاريخ إنشاء الحساب: ${new Date(profile.createdAt).toLocaleDateString()}`
               : `Account created ${new Date(profile.createdAt).toLocaleDateString()}`}
@@ -249,16 +261,10 @@ export default function ProfileEditScreen() {
         ) : null}
 
         {message ? (
-          <Text
-            className={`rounded-2xl p-3.5 text-sm font-bold leading-5 ${
-              isError ? "bg-error/10 text-error" : "bg-success/10 text-success"
-            }`}
-          >
-            {message}
-          </Text>
+          <FeedbackBanner message={message} tone={isError ? "error" : "success"} />
         ) : null}
 
-        <View className="gap-3">
+        <View style={{ gap: spacing.md }}>
           <PrimaryButton
             title={
               loading
@@ -285,6 +291,6 @@ export default function ProfileEditScreen() {
         onSelect={setTimezone}
         onClose={() => setShowTimezonePicker(false)}
       />
-    </AppScreen>
+    </Screen>
   );
 }

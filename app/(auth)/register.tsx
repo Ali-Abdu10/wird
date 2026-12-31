@@ -4,19 +4,27 @@ import { useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
-import { AppScreen } from "@/components/ui/app-screen";
-import { InputField, PrimaryButton } from "@/components/ui/wird-ui";
+import {
+  FeedbackBanner,
+  PasswordInput,
+  PrimaryButton,
+  Screen,
+  TextInputField,
+} from "@/components/ui";
 import { getRegistrationErrors } from "@/features/auth/validation";
 import { useColors } from "@/hooks/use-colors";
 import { useLocalization } from "@/lib/localization-provider";
 import { register } from "@/services/supabase/auth";
+import { spacing, typography } from "@/theme";
 
 const logoIcon = require("@/assets/images/wird-logo-mark.png");
 
 export default function RegisterScreen() {
-  const { language } = useLocalization();
+  const { language, isRTL } = useLocalization();
   const isAr = language === "ar";
   const colors = useColors();
+  const textAlign = isRTL ? "right" : "left";
+  const writingDirection = isRTL ? "rtl" : "ltr";
 
   const [displayName, setDisplayName] = useState("");
   const [username, setUsername] = useState("");
@@ -71,23 +79,44 @@ export default function RegisterScreen() {
   };
 
   return (
-    <AppScreen>
-      <View className="gap-6 py-4">
-        <View className="gap-4">
+    <Screen keyboardAvoiding>
+      <View style={{ gap: spacing.xxl, paddingVertical: spacing.lg }}>
+        <View style={{ gap: spacing.lg }}>
           <Image
             source={logoIcon}
-            className="h-12 w-12"
+            style={{ width: 48, height: 48 }}
             resizeMode="contain"
             accessibilityLabel="WIRD"
           />
-          <View className="gap-2">
-            <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
+          <View style={{ gap: spacing.sm }}>
+            <Text
+              style={[
+                typography.eyebrow,
+                {
+                  color: colors.primaryText,
+                  textAlign,
+                  writingDirection,
+                  letterSpacing: isRTL ? 0 : 1.5,
+                  textTransform: isRTL ? "none" : "uppercase",
+                },
+              ]}
+            >
               {isAr ? "بداية هادئة" : "Start gently"}
             </Text>
-            <Text className="text-4xl font-bold leading-tight text-foreground">
+            <Text
+              style={[
+                typography.display,
+                { color: colors.textPrimary, textAlign, writingDirection },
+              ]}
+            >
               {isAr ? "افتح مساحة لوِردك." : "Make room for your wird."}
             </Text>
-            <Text className="text-base leading-6 text-muted">
+            <Text
+              style={[
+                typography.body,
+                { color: colors.textSecondary, textAlign, writingDirection },
+              ]}
+            >
               {isAr
                 ? "بياناتك محمية وتُدار بأمان عبر Supabase Auth."
                 : "Your password is managed securely by Supabase Auth."}
@@ -95,21 +124,21 @@ export default function RegisterScreen() {
           </View>
         </View>
 
-        <View className="gap-4">
-          <InputField
+        <View style={{ gap: spacing.lg }}>
+          <TextInputField
             label={isAr ? "الاسم الظاهر" : "Display name"}
             value={displayName}
             onChangeText={setDisplayName}
             placeholder={isAr ? "كيف يراك أصدقاؤك" : "How friends see you"}
           />
-          <InputField
+          <TextInputField
             label={isAr ? "اسم المستخدم" : "Username"}
             value={username}
             onChangeText={setUsername}
             placeholder="yourname"
             autoCapitalize="none"
           />
-          <InputField
+          <TextInputField
             label={isAr ? "البريد الإلكتروني" : "Email"}
             value={email}
             onChangeText={setEmail}
@@ -117,19 +146,17 @@ export default function RegisterScreen() {
             keyboardType="email-address"
             autoCapitalize="none"
           />
-          <InputField
+          <PasswordInput
             label={isAr ? "كلمة المرور" : "Password"}
             value={password}
             onChangeText={setPassword}
             placeholder={isAr ? "8 أحرف على الأقل" : "At least 8 characters"}
-            secureTextEntry
           />
-          <InputField
+          <PasswordInput
             label={isAr ? "تأكيد كلمة المرور" : "Confirm password"}
             value={confirmation}
             onChangeText={setConfirmation}
             placeholder={isAr ? "أعد كتابة كلمة المرور" : "Repeat your password"}
-            secureTextEntry
           />
         </View>
 
@@ -137,14 +164,12 @@ export default function RegisterScreen() {
           accessibilityRole="checkbox"
           accessibilityState={{ checked: accepted }}
           onPress={() => setAccepted((value) => !value)}
-          style={({ pressed }) => [
-            {
-              flexDirection: "row",
-              alignItems: "flex-start",
-              gap: 12,
-              opacity: pressed ? 0.78 : 1,
-            },
-          ]}
+          style={({ pressed }) => ({
+            flexDirection: "row",
+            alignItems: "flex-start",
+            gap: spacing.md,
+            opacity: pressed ? 0.78 : 1,
+          })}
         >
           <View
             style={{
@@ -160,21 +185,27 @@ export default function RegisterScreen() {
             }}
           >
             {accepted ? (
-              <Ionicons name="checkmark" size={16} color={colors.background} />
+              <Ionicons name="checkmark" size={16} color={colors.onPrimary} />
             ) : null}
           </View>
-          <Text className="flex-1 text-sm leading-5 text-muted">
+          <Text
+            style={[
+              typography.caption,
+              {
+                flex: 1,
+                color: colors.textSecondary,
+                textAlign,
+                writingDirection,
+              },
+            ]}
+          >
             {isAr
               ? "سأستخدم وِرد كمساحة خاصة ومشجّعة، لا مكاناً للمقارنة أو التنافس."
               : "I will use WIRD as a private, encouraging space—not a place for judgment or competition."}
           </Text>
         </Pressable>
 
-        {message ? (
-          <Text className="rounded-2xl bg-error/10 p-3.5 text-sm font-bold leading-5 text-error">
-            {message}
-          </Text>
-        ) : null}
+        {message ? <FeedbackBanner message={message} tone="error" /> : null}
 
         <PrimaryButton
           title={
@@ -199,13 +230,16 @@ export default function RegisterScreen() {
 
         <Link
           href="/(auth)/login"
-          className="text-center text-sm font-bold text-primary"
+          style={[
+            typography.label,
+            { color: colors.primaryText, textAlign: "center" },
+          ]}
         >
           {isAr
             ? "لديك حساب بالفعل؟ سجّل دخولك"
             : "Already have an account? Log in"}
         </Link>
       </View>
-    </AppScreen>
+    </Screen>
   );
 }

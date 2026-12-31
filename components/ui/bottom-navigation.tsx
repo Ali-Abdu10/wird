@@ -3,56 +3,77 @@ import { Tabs } from "expo-router";
 import { Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { HapticTab } from "@/components/haptic-tab";
 import { useColors } from "@/hooks/use-colors";
+import { useLocalization } from "@/lib/localization-provider";
+import { sizing, typography } from "@/theme";
 
-const icons = {
-  index: { active: "home", inactive: "home-outline" },
-  friends: { active: "people", inactive: "people-outline" },
-  groups: { active: "people-circle", inactive: "people-circle-outline" },
-  activity: { active: "calendar", inactive: "calendar-outline" },
-  profile: { active: "person", inactive: "person-outline" },
-} as const;
+export interface BottomNavItem {
+  name: string;
+  title: string;
+  activeIcon: keyof typeof Ionicons.glyphMap;
+  inactiveIcon: keyof typeof Ionicons.glyphMap;
+}
 
-export function BottomNavigation() {
+export interface BottomNavigationProps {
+  items: BottomNavItem[];
+  hiddenRoutes?: string[];
+}
+
+/**
+ * Single source of truth for the WIRD bottom tab bar using centralized tokens,
+ * safe-area spacing, hairline border separation, and RTL-safe layout.
+ */
+export function BottomNavigation({ items, hiddenRoutes = [] }: BottomNavigationProps) {
   const colors = useColors();
+  const { direction } = useLocalization();
   const insets = useSafeAreaInsets();
-  const bottom = Platform.OS === "web" ? 12 : Math.max(insets.bottom, 10);
+  const bottomPadding = Platform.OS === "web" ? 12 : Math.max(insets.bottom, 10);
+  const tabBarHeight = sizing.tabBarBaseHeight + bottomPadding;
 
   return (
     <Tabs
-      screenOptions={({ route }) => ({
+      screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: {
-          height: 66 + bottom,
-          paddingTop: 8,
-          paddingBottom: bottom,
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          borderTopWidth: 1,
-        },
+        tabBarButton: HapticTab,
+        tabBarActiveTintColor: colors.primaryText,
+        tabBarInactiveTintColor: colors.textSecondary,
         tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: "700",
+          ...typography.tabLabel,
           marginTop: 2,
         },
-        tabBarIcon: ({ color, size, focused }) => {
-          const pair = icons[route.name as keyof typeof icons];
-          const iconName = pair
-            ? focused
-              ? pair.active
-              : pair.inactive
-            : "ellipse-outline";
-          return (
-            <Ionicons
-              name={iconName}
-              size={focused ? size + 1 : size}
-              color={String(color)}
-            />
-          );
+        tabBarStyle: {
+          direction,
+          height: tabBarHeight,
+          paddingTop: 8,
+          paddingBottom: bottomPadding,
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          borderTopWidth: sizing.dividerThickness,
+          elevation: 0,
+          shadowOpacity: 0,
         },
-      })}
-    />
+      }}
+    >
+      {items.map((item) => (
+        <Tabs.Screen
+          key={item.name}
+          name={item.name}
+          options={{
+            title: item.title,
+            tabBarIcon: ({ color, size, focused }) => (
+              <Ionicons
+                name={focused ? item.activeIcon : item.inactiveIcon}
+                size={focused ? size + 1 : size}
+                color={String(color)}
+              />
+            ),
+          }}
+        />
+      ))}
+      {hiddenRoutes.map((name) => (
+        <Tabs.Screen key={name} name={name} options={{ href: null }} />
+      ))}
+    </Tabs>
   );
 }

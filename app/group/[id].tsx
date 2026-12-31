@@ -1,22 +1,27 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { AuthGuard } from "@/components/auth-guard";
-import { AppScreen } from "@/components/ui/app-screen";
-import { TimezonePickerModal } from "@/components/ui/timezone-picker-modal";
 import {
+  AppModal,
   Avatar,
+  Badge,
   Card,
+  ConfirmDialog,
+  Divider,
+  FeedbackBanner,
   IconButton,
-  InputField,
-  Pill,
+  ListItem,
   PrimaryButton,
+  Screen,
   SecondaryButton,
   SectionHeader,
   Skeleton,
-} from "@/components/ui/wird-ui";
+  TextInputField,
+  TimezonePickerModal,
+} from "@/components/ui";
 import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/lib/auth-provider";
 import {
@@ -40,6 +45,7 @@ import {
   getGroupSummary,
   recordWirdCompletion,
 } from "@/services/supabase/wird";
+import { radii, sizing, spacing, typography } from "@/theme";
 import type {
   Friendship,
   GroupInvitation,
@@ -48,7 +54,7 @@ import type {
   WirdUnitType,
 } from "@/types/domain";
 
-const UNIT_OPTIONS: Array<{ value: WirdUnitType; labelAr: string; labelEn: string }> = [
+const UNIT_OPTIONS: { value: WirdUnitType; labelAr: string; labelEn: string }[] = [
   { value: "pages", labelAr: "صفحات", labelEn: "Pages" },
   { value: "juz", labelAr: "أجزاء", labelEn: "Juz" },
   { value: "surah", labelAr: "سور", labelEn: "Surah" },
@@ -62,6 +68,8 @@ export default function GroupDetailsScreen() {
   const isAr = language === "ar";
   const colors = useColors();
   const userId = session?.user?.id ?? "";
+  const textAlign = isRTL ? "right" : "left";
+  const writingDirection = isRTL ? "rtl" : "ltr";
 
   const [summary, setSummary] = useState<GroupSummary | null>(null);
   const [friends, setFriends] = useState<Friendship[]>([]);
@@ -218,9 +226,7 @@ export default function GroupDetailsScreen() {
       return;
     }
     setShowPlanModal(false);
-    setFeedback(
-      isAr ? "تم حفظ خطة الوِرد الجديدة." : "New wird plan saved.",
-    );
+    setFeedback(isAr ? "تم حفظ خطة الوِرد الجديدة." : "New wird plan saved.");
     await load();
   };
 
@@ -324,17 +330,24 @@ export default function GroupDetailsScreen() {
 
   return (
     <AuthGuard>
-      <AppScreen>
+      <Screen>
         <Stack.Screen options={{ title: group?.name ?? "Group" }} />
-        <View className="gap-6">
-          <View className="flex-row items-center justify-between gap-3">
+        <View style={{ gap: spacing.xxl }}>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: spacing.md,
+            }}
+          >
             <IconButton
               icon={isRTL ? "arrow-forward" : "arrow-back"}
               accessibilityLabel={isAr ? "رجوع" : "Back"}
               onPress={() => router.back()}
             />
-            <View className="flex-row items-center gap-2">
-              <Pill label={isAr ? "مجموعة خاصة" : "Private group"} tone="primary" />
+            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+              <Badge label={isAr ? "مجموعة خاصة" : "Private group"} tone="primary" />
               {isOwner ? (
                 <IconButton
                   icon="create-outline"
@@ -346,85 +359,93 @@ export default function GroupDetailsScreen() {
           </View>
 
           {loading ? (
-            <View className="gap-5">
-              <View className="items-center gap-3">
+            <View style={{ gap: spacing.xl }}>
+              <View style={{ alignItems: "center", gap: spacing.md }}>
                 <Skeleton height={80} width={80} borderRadius={40} />
                 <Skeleton height={24} width="55%" />
                 <Skeleton height={14} width="40%" />
               </View>
-              <Skeleton height={120} borderRadius={24} />
-              <Skeleton height={140} borderRadius={24} />
+              <Skeleton height={120} borderRadius={sizing.cardRadius} />
+              <Skeleton height={140} borderRadius={sizing.cardRadius} />
             </View>
           ) : !group ? (
-            <Card className="gap-3 border-error/30 bg-error/10 p-5">
-              <Text className="text-sm leading-5 text-error">
-                {error ??
-                  (isAr
-                    ? "لم يُعثر على هذه المجموعة أو لا تملك صلاحية عرضها."
-                    : "This group could not be found or you are not a member.")}
-              </Text>
-              <SecondaryButton
-                title={isAr ? "العودة للمجموعات" : "Back to groups"}
-                compact
-                onPress={() => router.replace("/(tabs)/groups" as never)}
-              />
-            </Card>
+            <FeedbackBanner
+              tone="error"
+              message={
+                error ??
+                (isAr
+                  ? "لم يُعثر على هذه المجموعة أو لا تملك صلاحية عرضها."
+                  : "This group could not be found or you are not a member.")
+              }
+              actionLabel={isAr ? "العودة للمجموعات" : "Back to groups"}
+              onAction={() => router.replace("/(tabs)/groups" as never)}
+            />
           ) : (
             <>
-              <View className="items-center gap-2.5">
+              <View style={{ alignItems: "center", gap: spacing.sm + 2 }}>
                 <Avatar
                   initials={shortInitials(group.id, group.name)}
-                  color={colors.primary}
+                  tone="primary"
                   size={80}
                 />
-                <Text className="text-center text-3xl font-bold text-foreground">
+                <Text
+                  style={[
+                    typography.display,
+                    { color: colors.textPrimary, textAlign: "center" },
+                  ]}
+                >
                   {group.name}
                 </Text>
                 {group.description ? (
-                  <Text className="max-w-sm text-center text-sm leading-5 text-muted">
+                  <Text
+                    style={[
+                      typography.body,
+                      {
+                        maxWidth: 340,
+                        textAlign: "center",
+                        color: colors.textSecondary,
+                      },
+                    ]}
+                  >
                     {group.description}
                   </Text>
                 ) : null}
-                <Text className="text-xs font-semibold text-primary">
+                <Text style={[typography.caption, { color: colors.primaryText, fontWeight: "600" }]}>
                   {formatServerDate(summary!.serverToday, language)} · {group.timezone}
                 </Text>
               </View>
 
-              {feedback ? (
-                <View className="flex-row items-center gap-2 rounded-2xl bg-success/10 p-3.5">
-                  <Ionicons name="checkmark-circle" size={18} color={colors.success} />
-                  <Text className="flex-1 text-sm font-bold text-success">
-                    {feedback}
-                  </Text>
-                </View>
-              ) : null}
+              {feedback ? <FeedbackBanner message={feedback} tone="success" /> : null}
 
               {error ? (
-                <Card className="gap-3 border-error/30 bg-error/10 p-4">
-                  <Text className="text-sm leading-5 text-error">{error}</Text>
-                  <SecondaryButton
-                    title={isAr ? "إعادة المحاولة" : "Retry"}
-                    compact
-                    onPress={() => void load()}
-                  />
-                </Card>
+                <FeedbackBanner
+                  message={error}
+                  tone="error"
+                  actionLabel={isAr ? "إعادة المحاولة" : "Retry"}
+                  onAction={() => void load()}
+                />
               ) : null}
 
-              {/* Streak & Plan Card */}
-              <Card variant="hero" className="gap-4">
-                <View className="flex-row items-center justify-between gap-3">
-                  <View className="flex-row items-center gap-3">
+              <Card variant="elevated" style={{ gap: spacing.lg }}>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
                     <View
-                      style={{ backgroundColor: `${colors.accent}22` }}
-                      className="h-12 w-12 items-center justify-center rounded-2xl"
+                      style={{
+                        width: 44,
+                        height: 44,
+                        borderRadius: radii.control,
+                        backgroundColor: colors.warningSoft,
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
                     >
-                      <Ionicons name="flame" size={24} color={colors.accent} />
+                      <Ionicons name="flame" size={22} color={colors.brass} />
                     </View>
                     <View>
-                      <Text className="text-sm text-muted">
+                      <Text style={[typography.caption, { color: colors.textSecondary, textAlign, writingDirection }]}>
                         {isAr ? "سلسلتك في المجموعة" : "Your streak in this group"}
                       </Text>
-                      <Text className="text-3xl font-bold text-foreground">
+                      <Text style={[typography.screenTitle, { color: colors.textPrimary, textAlign, writingDirection }]}>
                         {isAr
                           ? `${myMember?.currentStreak ?? 0} يوم`
                           : `${myMember?.currentStreak ?? 0} ${
@@ -433,25 +454,24 @@ export default function GroupDetailsScreen() {
                       </Text>
                     </View>
                   </View>
-                  <Pill
+                  <Badge
                     label={
                       isAr
                         ? `الأفضل ${myMember?.longestStreak ?? 0}ي`
                         : `Best ${myMember?.longestStreak ?? 0}d`
                     }
-                    tone="accent"
+                    tone="warning"
                   />
                 </View>
 
-                <View
-                  style={{ borderTopWidth: 1, borderTopColor: colors.border }}
-                  className="gap-2 pt-3"
-                >
-                  <View className="flex-row items-center justify-between gap-2">
-                    <Text className="text-sm font-bold text-muted">
+                <Divider />
+
+                <View style={{ gap: spacing.sm + 2 }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm }}>
+                    <Text style={[typography.label, { color: colors.textSecondary }]}>
                       {isAr ? "خطة الوِرد النشطة" : "Active wird plan"}
                     </Text>
-                    <Text className="text-sm font-bold text-foreground">
+                    <Text style={[typography.label, { color: colors.textPrimary }]}>
                       {activePlan
                         ? `${formatWirdPlanLabel(activePlan, isAr)}${
                             activePlan.startReference
@@ -464,14 +484,14 @@ export default function GroupDetailsScreen() {
                     </Text>
                   </View>
                   {upcomingPlan ? (
-                    <Text className="text-xs text-primary">
+                    <Text style={[typography.caption, { color: colors.primaryText, textAlign, writingDirection }]}>
                       {isAr
                         ? `خطة مجدولة: ${formatWirdPlanLabel(upcomingPlan, true)} بدءًا من ${upcomingPlan.effectiveDate}`
                         : `Scheduled: ${formatWirdPlanLabel(upcomingPlan, false)} starting ${upcomingPlan.effectiveDate}`}
                     </Text>
                   ) : null}
                   {isOwner ? (
-                    <View className="pt-1">
+                    <View style={{ paddingTop: spacing.xs }}>
                       <SecondaryButton
                         title={
                           activePlan
@@ -482,7 +502,6 @@ export default function GroupDetailsScreen() {
                               ? "تحديد خطة الوِرد"
                               : "Set wird plan"
                         }
-                        compact
                         onPress={openPlanModal}
                       />
                     </View>
@@ -490,30 +509,35 @@ export default function GroupDetailsScreen() {
                 </View>
               </Card>
 
-              {/* Today's completion */}
-              <Card variant="elevated" className="gap-4">
-                <View className="flex-row items-center gap-3">
+              <Card style={{ gap: spacing.lg }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
                   <View
-                    style={{ backgroundColor: `${colors.primary}16` }}
-                    className="h-11 w-11 items-center justify-center rounded-2xl"
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: radii.control,
+                      backgroundColor: colors.primarySoft,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
                   >
                     <Ionicons
                       name="book-outline"
                       size={22}
-                      color={colors.primary}
+                      color={colors.primaryText}
                     />
                   </View>
-                  <View className="flex-1">
-                    <Text className="font-bold text-foreground">
+                  <View style={{ flex: 1 }}>
+                    <Text style={[typography.cardTitle, { color: colors.textPrimary, textAlign, writingDirection }]}>
                       {isAr ? "إتمام اليوم" : "Today's completion"}
                     </Text>
-                    <Text className="text-xs text-muted">
+                    <Text style={[typography.caption, { color: colors.textSecondary, textAlign, writingDirection }]}>
                       {isAr
                         ? `تاريخ المجموعة اليوم: ${summary!.serverToday}`
                         : `Group date today: ${summary!.serverToday}`}
                     </Text>
                   </View>
-                  <Pill
+                  <Badge
                     label={
                       !activePlan
                         ? isAr
@@ -532,14 +556,14 @@ export default function GroupDetailsScreen() {
                 </View>
 
                 {!activePlan ? (
-                  <Text className="text-xs leading-5 text-muted">
+                  <Text style={[typography.caption, { color: colors.textSecondary, textAlign, writingDirection }]}>
                     {isAr
                       ? "يشترط وجود خطة ورد نشطة لليوم قبل تسجيل الإتمام."
                       : "An active wird plan for today is required before recording completion."}
                   </Text>
                 ) : null}
 
-                <View className="gap-2.5">
+                <View style={{ gap: spacing.md }}>
                   <PrimaryButton
                     title={
                       completedToday
@@ -565,144 +589,121 @@ export default function GroupDetailsScreen() {
                   />
                   <SecondaryButton
                     title={isAr ? "فتح المصحف للقراءة" : "Open Quran reader"}
-                    compact
                     onPress={() => router.push("/quran" as never)}
                   />
                 </View>
               </Card>
 
-              {/* Members Roster */}
               <View>
-                <View className="mb-3 flex-row items-center justify-between">
-                  <Text className="text-lg font-bold text-foreground">
-                    {isAr
+                <SectionHeader
+                  title={
+                    isAr
                       ? `الأعضاء (${members.length})`
-                      : `Members (${members.length})`}
-                  </Text>
-                  {isOwner ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => setShowInviteModal(true)}
-                    >
-                      <Text className="text-sm font-bold text-primary">
-                        {isAr ? "دعوة صديق" : "Invite friend"}
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                </View>
-                <Card className="p-2">
+                      : `Members (${members.length})`
+                  }
+                  actionLabel={isOwner ? (isAr ? "دعوة صديق" : "Invite friend") : undefined}
+                  onAction={isOwner ? () => setShowInviteModal(true) : undefined}
+                />
+                <Card padded={false}>
                   {members.map((member, idx) => (
-                    <View
+                    <ListItem
                       key={member.userId}
-                      style={
-                        idx > 0
-                          ? { borderTopWidth: 1, borderTopColor: colors.border }
-                          : undefined
+                      divider={idx > 0}
+                      title={
+                        member.userId === userId
+                          ? isAr
+                            ? `${member.displayName} (أنت)`
+                            : `${member.displayName} (You)`
+                          : member.displayName
                       }
-                      className="flex-row items-center gap-3 px-3 py-3"
-                    >
-                      <Avatar
-                        initials={shortInitials(member.userId, member.displayName)}
-                        color={
-                          member.role === "owner" ? colors.primary : colors.accent
-                        }
-                        size={42}
-                        imageUrl={member.avatarUrl}
-                      />
-                      <View className="flex-1 gap-0.5">
-                        <View className="flex-row items-center gap-2">
-                          <Text className="font-bold text-foreground">
-                            {member.userId === userId
-                              ? isAr
-                                ? `${member.displayName} (أنت)`
-                                : `${member.displayName} (You)`
-                              : member.displayName}
-                          </Text>
-                          {member.role === "owner" ? (
-                            <Pill label={isAr ? "المالك" : "Owner"} tone="primary" />
+                      subtitle={`@${member.username} · ${
+                        isAr
+                          ? `السلسلة ${member.currentStreak} (الأفضل ${member.longestStreak})`
+                          : `Streak ${member.currentStreak} (best ${member.longestStreak})`
+                      }`}
+                      leading={
+                        <Avatar
+                          initials={shortInitials(member.userId, member.displayName)}
+                          tone={member.role === "owner" ? "primary" : "sage"}
+                          size={42}
+                          imageUrl={member.avatarUrl}
+                        />
+                      }
+                      trailing={
+                        <View style={{ alignItems: isRTL ? "flex-start" : "flex-end", gap: spacing.xs }}>
+                          <View style={{ flexDirection: "row", gap: spacing.xs }}>
+                            {member.role === "owner" ? (
+                              <Badge label={isAr ? "المالك" : "Owner"} tone="primary" />
+                            ) : null}
+                            <Badge
+                              label={
+                                member.completedToday
+                                  ? isAr
+                                    ? "أتمّ"
+                                    : "Done"
+                                  : isAr
+                                    ? "لم يُتمّ"
+                                    : "Pending"
+                              }
+                              tone={member.completedToday ? "success" : "neutral"}
+                            />
+                          </View>
+                          {isOwner && member.userId !== userId ? (
+                            <Pressable
+                              accessibilityRole="button"
+                              hitSlop={6}
+                              onPress={() => setMemberToRemove(member)}
+                            >
+                              <Text style={[typography.badge, { color: colors.error }]}>
+                                {isAr ? "إزالة" : "Remove"}
+                              </Text>
+                            </Pressable>
                           ) : null}
                         </View>
-                        <Text className="text-xs text-muted">
-                          @{member.username} ·{" "}
-                          {isAr
-                            ? `السلسلة ${member.currentStreak} (الأفضل ${member.longestStreak})`
-                            : `Streak ${member.currentStreak} (best ${member.longestStreak})`}
-                        </Text>
-                      </View>
-                      <View className="items-end gap-1.5">
-                        <Pill
-                          label={
-                            member.completedToday
-                              ? isAr
-                                ? "أتمّ"
-                                : "Done"
-                              : isAr
-                                ? "لم يُتمّ"
-                                : "Pending"
-                          }
-                          tone={member.completedToday ? "success" : "neutral"}
-                        />
-                        {isOwner && member.userId !== userId ? (
-                          <Pressable
-                            accessibilityRole="button"
-                            onPress={() => setMemberToRemove(member)}
-                          >
-                            <Text className="text-xs font-bold text-error">
-                              {isAr ? "إزالة" : "Remove"}
-                            </Text>
-                          </Pressable>
-                        ) : null}
-                      </View>
-                    </View>
+                      }
+                    />
                   ))}
                 </Card>
               </View>
 
-              {/* Recent Completions */}
               <View>
                 <SectionHeader
                   title={isAr ? "أحدث الإتمامات" : "Recent completions"}
                 />
                 {recentCompletions.length > 0 ? (
-                  <Card className="p-2">
+                  <Card padded={false}>
                     {recentCompletions.map((item, idx) => (
-                      <View
+                      <ListItem
                         key={item.id}
-                        style={
-                          idx > 0
-                            ? { borderTopWidth: 1, borderTopColor: colors.border }
-                            : undefined
+                        divider={idx > 0}
+                        title={
+                          item.userId === userId
+                            ? isAr
+                              ? "أنت"
+                              : "You"
+                            : item.displayName
                         }
-                        className="flex-row items-center gap-3 px-3 py-3"
-                      >
-                        <Avatar
-                          initials={shortInitials(item.userId, item.displayName)}
-                          color={colors.primary}
-                          size={36}
-                          imageUrl={item.avatarUrl}
-                        />
-                        <View className="flex-1">
-                          <Text className="font-bold text-foreground">
-                            {item.userId === userId
-                              ? isAr
-                                ? "أنت"
-                                : "You"
-                              : item.displayName}
-                          </Text>
-                          <Text className="text-xs text-muted">
-                            {item.wirdDate}
-                          </Text>
-                        </View>
-                        <Ionicons
-                          name="checkmark-circle"
-                          size={20}
-                          color={colors.success}
-                        />
-                      </View>
+                        subtitle={item.wirdDate}
+                        leading={
+                          <Avatar
+                            initials={shortInitials(item.userId, item.displayName)}
+                            tone="primary"
+                            size={36}
+                            imageUrl={item.avatarUrl}
+                          />
+                        }
+                        trailing={
+                          <Ionicons
+                            name="checkmark-circle"
+                            size={20}
+                            color={colors.success}
+                          />
+                        }
+                      />
                     ))}
                   </Card>
                 ) : (
-                  <Text className="text-sm text-muted">
+                  <Text style={[typography.body, { color: colors.textSecondary, textAlign, writingDirection }]}>
                     {isAr
                       ? "لا توجد إتمامات مسجّلة في هذه المجموعة بعد."
                       : "No completions recorded for this group yet."}
@@ -710,8 +711,8 @@ export default function GroupDetailsScreen() {
                 )}
               </View>
 
-              {/* Leave Group */}
               <SecondaryButton
+                tone="danger"
                 title={
                   isOwner && members.length === 1
                     ? isAr
@@ -727,249 +728,181 @@ export default function GroupDetailsScreen() {
           )}
         </View>
 
-        {/* Set / Schedule Plan Modal */}
-        <Modal
+        <AppModal
           visible={showPlanModal}
-          transparent
-          animationType="slide"
-          onRequestClose={() => setShowPlanModal(false)}
+          onClose={() => setShowPlanModal(false)}
+          presentation="sheet"
+          title={isAr ? "تحديد خطة الوِرد" : "Set wird plan"}
         >
-          <View
-            style={{ direction: isRTL ? "rtl" : "ltr" }}
-            className="flex-1 justify-end bg-black/45"
-          >
-            <View className="gap-4 rounded-t-[32px] border-t border-border bg-background p-6 pb-8">
-              <View className="flex-row items-center justify-between gap-3">
-                <Text className="text-xl font-bold text-foreground">
-                  {isAr ? "تحديد خطة الوِرد" : "Set wird plan"}
-                </Text>
-                <SecondaryButton
-                  title={isAr ? "إغلاق" : "Close"}
-                  compact
-                  onPress={() => setShowPlanModal(false)}
-                />
-              </View>
-
-              <View className="gap-2">
-                <Text className="text-sm font-bold text-foreground">
-                  {isAr ? "الوحدة" : "Unit"}
-                </Text>
-                <View className="flex-row flex-wrap gap-2">
-                  {UNIT_OPTIONS.map((opt) => {
-                    const selected = planUnit === opt.value;
-                    return (
-                      <Pressable
-                        key={opt.value}
-                        onPress={() => setPlanUnit(opt.value)}
-                        style={{
-                          backgroundColor: selected
-                            ? colors.primary
-                            : colors.surface,
-                          borderColor: selected ? colors.primary : colors.border,
-                          borderWidth: 1,
-                        }}
-                        className="rounded-xl px-4 py-2.5"
-                      >
-                        <Text
-                          style={{
-                            color: selected
-                              ? colors.background
-                              : colors.foreground,
-                          }}
-                          className="text-sm font-bold"
-                        >
-                          {isAr ? opt.labelAr : opt.labelEn}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-
-              <InputField
-                label={
-                  isAr
-                    ? `المقدار اليومي (1–${WIRD_UNIT_LIMITS[planUnit]})`
-                    : `Daily target (1–${WIRD_UNIT_LIMITS[planUnit]})`
-                }
-                value={planAmount}
-                onChangeText={setPlanAmount}
-                keyboardType="number-pad"
-                placeholder="2"
-              />
-              <InputField
-                label={
-                  isAr
-                    ? "مرجع البداية (اختياري)"
-                    : "Start reference (optional)"
-                }
-                value={planStartRef}
-                onChangeText={setPlanStartRef}
-                placeholder={isAr ? "مثال: صفحة 1 أو البقرة 1" : "e.g. Page 1"}
-              />
-              <InputField
-                label={
-                  isAr
-                    ? "تاريخ البدء بتوقيت المجموعة (YYYY-MM-DD)"
-                    : "Effective date in group timezone (YYYY-MM-DD)"
-                }
-                value={planDate}
-                onChangeText={setPlanDate}
-                placeholder={summary?.serverToday ?? "2026-12-29"}
-              />
-
-              {planError ? (
-                <Text className="rounded-2xl bg-error/10 p-3 text-sm text-error">
-                  {planError}
-                </Text>
-              ) : null}
-
-              <PrimaryButton
-                title={isAr ? "حفظ الخطة" : "Save plan"}
-                loading={busyKey === "plan"}
-                onPress={() => void handleSavePlan()}
-              />
+          <View style={{ gap: spacing.sm }}>
+            <Text style={[typography.label, { color: colors.textPrimary, textAlign, writingDirection }]}>
+              {isAr ? "الوحدة" : "Unit"}
+            </Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+              {UNIT_OPTIONS.map((opt) => {
+                const selected = planUnit === opt.value;
+                return (
+                  <Pressable
+                    key={opt.value}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    onPress={() => setPlanUnit(opt.value)}
+                    style={({ pressed }) => ({
+                      minHeight: 44,
+                      justifyContent: "center",
+                      borderRadius: sizing.controlRadius,
+                      paddingHorizontal: spacing.lg,
+                      backgroundColor: selected ? colors.primary : colors.surface,
+                      borderWidth: 1,
+                      borderColor: selected ? colors.primary : colors.border,
+                      opacity: pressed ? 0.82 : 1,
+                    })}
+                  >
+                    <Text
+                      style={[
+                        typography.label,
+                        { color: selected ? colors.onPrimary : colors.textPrimary },
+                      ]}
+                    >
+                      {isAr ? opt.labelAr : opt.labelEn}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
           </View>
-        </Modal>
 
-        {/* Invite Friends Modal */}
-        <Modal
+          <TextInputField
+            label={
+              isAr
+                ? `المقدار اليومي (1–${WIRD_UNIT_LIMITS[planUnit]})`
+                : `Daily target (1–${WIRD_UNIT_LIMITS[planUnit]})`
+            }
+            value={planAmount}
+            onChangeText={setPlanAmount}
+            keyboardType="number-pad"
+            placeholder="2"
+          />
+          <TextInputField
+            label={isAr ? "مرجع البداية (اختياري)" : "Start reference (optional)"}
+            value={planStartRef}
+            onChangeText={setPlanStartRef}
+            placeholder={isAr ? "مثال: صفحة 1 أو البقرة 1" : "e.g. Page 1"}
+          />
+          <TextInputField
+            label={
+              isAr
+                ? "تاريخ البدء بتوقيت المجموعة (YYYY-MM-DD)"
+                : "Effective date in group timezone (YYYY-MM-DD)"
+            }
+            value={planDate}
+            onChangeText={setPlanDate}
+            placeholder={summary?.serverToday ?? "2026-12-29"}
+          />
+
+          {planError ? <FeedbackBanner message={planError} tone="error" /> : null}
+
+          <PrimaryButton
+            title={isAr ? "حفظ الخطة" : "Save plan"}
+            loading={busyKey === "plan"}
+            onPress={() => void handleSavePlan()}
+          />
+        </AppModal>
+
+        <AppModal
           visible={showInviteModal}
-          transparent
-          animationType="slide"
-          onRequestClose={() => setShowInviteModal(false)}
+          onClose={() => setShowInviteModal(false)}
+          presentation="sheet"
+          title={isAr ? "دعوة الأصدقاء" : "Invite friends"}
+          maxHeight="78%"
         >
-          <View
-            style={{ direction: isRTL ? "rtl" : "ltr" }}
-            className="flex-1 justify-end bg-black/45"
-          >
-            <View
-              style={{ maxHeight: "75%" }}
-              className="gap-4 rounded-t-[32px] border-t border-border bg-background p-6 pb-8"
-            >
-              <View className="flex-row items-center justify-between gap-3">
-                <Text className="text-xl font-bold text-foreground">
-                  {isAr ? "دعوة الأصدقاء" : "Invite friends"}
-                </Text>
-                <SecondaryButton
-                  title={isAr ? "إغلاق" : "Close"}
-                  compact
-                  onPress={() => setShowInviteModal(false)}
-                />
-              </View>
+          <ScrollView contentContainerStyle={{ gap: spacing.md }}>
+            {invitableFriends.length === 0 ? (
+              <Text
+                style={[
+                  typography.body,
+                  { paddingVertical: spacing.xxl, textAlign: "center", color: colors.textSecondary },
+                ]}
+              >
+                {isAr
+                  ? "لا يوجد أصدقاء متاحون للدعوة حاليًا. يمكنك إضافة أصدقاء أولًا."
+                  : "No accepted friends left to invite right now."}
+              </Text>
+            ) : (
+              invitableFriends.map((friend) => {
+                const peer = friend.peer!;
+                const existingInvite = inviteByUserId.get(peer.id);
+                return (
+                  <Card key={friend.id} style={{ gap: spacing.md }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+                      <Avatar
+                        initials={shortInitials(peer.id, peer.displayName)}
+                        tone="primary"
+                        size={40}
+                        imageUrl={peer.avatarUrl}
+                      />
+                      <View style={{ flex: 1 }}>
+                        <Text style={[typography.bodyStrong, { color: colors.textPrimary, textAlign, writingDirection }]}>
+                          {peer.displayName}
+                        </Text>
+                        <Text style={[typography.caption, { color: colors.textSecondary, textAlign, writingDirection }]}>
+                          @{peer.username}
+                        </Text>
+                      </View>
+                    </View>
+                    {existingInvite ? (
+                      <SecondaryButton
+                        title={isAr ? "إلغاء الدعوة" : "Cancel"}
+                        loading={busyKey === `cancel:${existingInvite.id}`}
+                        onPress={() => void handleCancelInvite(existingInvite.id)}
+                      />
+                    ) : (
+                      <PrimaryButton
+                        title={isAr ? "دعوة" : "Invite"}
+                        loading={busyKey === `invite:${peer.id}`}
+                        onPress={() => void handleInviteFriend(peer.id, peer.displayName)}
+                      />
+                    )}
+                  </Card>
+                );
+              })
+            )}
+          </ScrollView>
+        </AppModal>
 
-              <ScrollView contentContainerClassName="gap-3">
-                {invitableFriends.length === 0 ? (
-                  <Text className="py-6 text-center text-sm text-muted">
-                    {isAr
-                      ? "لا يوجد أصدقاء متاحون للدعوة حاليًا. يمكنك إضافة أصدقاء أولًا."
-                      : "No accepted friends left to invite right now."}
-                  </Text>
-                ) : (
-                  invitableFriends.map((friend) => {
-                    const peer = friend.peer!;
-                    const existingInvite = inviteByUserId.get(peer.id);
-                    return (
-                      <Card key={friend.id} className="p-3.5">
-                        <View className="flex-row items-center gap-3">
-                          <Avatar
-                            initials={shortInitials(peer.id, peer.displayName)}
-                            color={colors.primary}
-                            size={40}
-                            imageUrl={peer.avatarUrl}
-                          />
-                          <View className="flex-1">
-                            <Text className="font-bold text-foreground">
-                              {peer.displayName}
-                            </Text>
-                            <Text className="text-xs text-muted">
-                              @{peer.username}
-                            </Text>
-                          </View>
-                          {existingInvite ? (
-                            <SecondaryButton
-                              title={isAr ? "إلغاء الدعوة" : "Cancel"}
-                              compact
-                              loading={busyKey === `cancel:${existingInvite.id}`}
-                              onPress={() =>
-                                void handleCancelInvite(existingInvite.id)
-                              }
-                            />
-                          ) : (
-                            <PrimaryButton
-                              title={isAr ? "دعوة" : "Invite"}
-                              compact
-                              loading={busyKey === `invite:${peer.id}`}
-                              onPress={() =>
-                                void handleInviteFriend(peer.id, peer.displayName)
-                              }
-                            />
-                          )}
-                        </View>
-                      </Card>
-                    );
-                  })
-                )}
-              </ScrollView>
-            </View>
-          </View>
-        </Modal>
-
-        {/* Edit Group Modal */}
-        <Modal
+        <AppModal
           visible={showEditModal}
-          transparent
-          animationType="slide"
-          onRequestClose={() => setShowEditModal(false)}
+          onClose={() => setShowEditModal(false)}
+          presentation="sheet"
+          title={isAr ? "تعديل المجموعة" : "Edit group"}
         >
-          <View
-            style={{ direction: isRTL ? "rtl" : "ltr" }}
-            className="flex-1 justify-end bg-black/45"
-          >
-            <View className="gap-4 rounded-t-[32px] border-t border-border bg-background p-6 pb-8">
-              <View className="flex-row items-center justify-between gap-3">
-                <Text className="text-xl font-bold text-foreground">
-                  {isAr ? "تعديل المجموعة" : "Edit group"}
-                </Text>
-                <SecondaryButton
-                  title={isAr ? "إغلاق" : "Close"}
-                  compact
-                  onPress={() => setShowEditModal(false)}
-                />
-              </View>
-              <InputField
-                label={isAr ? "اسم المجموعة" : "Group name"}
-                value={editName}
-                onChangeText={setEditName}
-              />
-              <InputField
-                label={isAr ? "الوصف (اختياري)" : "Description (optional)"}
-                value={editDescription}
-                onChangeText={setEditDescription}
-              />
-              <View className="gap-2">
-                <Text className="text-sm font-bold text-foreground">
-                  {isAr ? "المنطقة الزمنية" : "Timezone"}
-                </Text>
-                <SecondaryButton
-                  title={editTimezone}
-                  onPress={() => setShowTimezonePicker(true)}
-                />
-              </View>
-              {editError ? (
-                <Text className="rounded-2xl bg-error/10 p-3 text-sm text-error">
-                  {editError}
-                </Text>
-              ) : null}
-              <PrimaryButton
-                title={isAr ? "حفظ التعديلات" : "Save changes"}
-                loading={busyKey === "edit"}
-                onPress={() => void handleSaveGroup()}
-              />
-            </View>
+          <TextInputField
+            label={isAr ? "اسم المجموعة" : "Group name"}
+            value={editName}
+            onChangeText={setEditName}
+          />
+          <TextInputField
+            label={isAr ? "الوصف (اختياري)" : "Description (optional)"}
+            value={editDescription}
+            onChangeText={setEditDescription}
+          />
+          <View style={{ gap: spacing.sm }}>
+            <Text style={[typography.label, { color: colors.textPrimary, textAlign, writingDirection }]}>
+              {isAr ? "المنطقة الزمنية" : "Timezone"}
+            </Text>
+            <SecondaryButton
+              title={editTimezone}
+              icon="globe-outline"
+              onPress={() => setShowTimezonePicker(true)}
+            />
           </View>
-        </Modal>
+          {editError ? <FeedbackBanner message={editError} tone="error" /> : null}
+          <PrimaryButton
+            title={isAr ? "حفظ التعديلات" : "Save changes"}
+            loading={busyKey === "edit"}
+            onPress={() => void handleSaveGroup()}
+          />
+        </AppModal>
 
         <TimezonePickerModal
           visible={showTimezonePicker}
@@ -978,100 +911,56 @@ export default function GroupDetailsScreen() {
           onClose={() => setShowTimezonePicker(false)}
         />
 
-        {/* Confirm Leave Modal */}
-        <Modal
+        <ConfirmDialog
           visible={confirmLeave}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setConfirmLeave(false)}
-        >
-          <View className="flex-1 items-center justify-center bg-black/50 p-6">
-            <Card className="w-full max-w-sm gap-4 p-6">
-              <Text className="text-xl font-bold text-foreground">
-                {isOwner && members.length === 1
-                  ? isAr
-                    ? "حذف المجموعة؟"
-                    : "Delete group?"
-                  : isAr
-                    ? "مغادرة المجموعة؟"
-                    : "Leave group?"}
-              </Text>
-              <Text className="text-sm leading-5 text-muted">
-                {isOwner && members.length === 1
-                  ? isAr
-                    ? "بصفتك العضو الوحيد، سيؤدي ذلك إلى حذف المجموعة نهائيًا."
-                    : "As the only remaining member, leaving will permanently delete this group."
-                  : isOwner
-                    ? isAr
-                      ? "بصفتك المالك، يرجى إزالة الأعضاء الآخرين قبل المغادرة."
-                      : "As the owner, you will need to remove other members before leaving."
-                    : isAr
-                      ? "هل تريد مغادرة هذه المجموعة؟"
-                      : "Are you sure you want to leave this group?"}
-              </Text>
-              <View className="flex-row gap-3">
-                <View className="flex-1">
-                  <SecondaryButton
-                    title={isAr ? "إلغاء" : "Cancel"}
-                    compact
-                    onPress={() => setConfirmLeave(false)}
-                  />
-                </View>
-                <View className="flex-1">
-                  <PrimaryButton
-                    title={isAr ? "تأكيد" : "Confirm"}
-                    compact
-                    loading={busyKey === "leave"}
-                    onPress={() => void handleLeave()}
-                  />
-                </View>
-              </View>
-            </Card>
-          </View>
-        </Modal>
+          title={
+            isOwner && members.length === 1
+              ? isAr
+                ? "حذف المجموعة؟"
+                : "Delete group?"
+              : isAr
+                ? "مغادرة المجموعة؟"
+                : "Leave group?"
+          }
+          description={
+            isOwner && members.length === 1
+              ? isAr
+                ? "بصفتك العضو الوحيد، سيؤدي ذلك إلى حذف المجموعة نهائيًا."
+                : "As the only remaining member, leaving will permanently delete this group."
+              : isOwner
+                ? isAr
+                  ? "بصفتك المالك، يرجى إزالة الأعضاء الآخرين قبل المغادرة."
+                  : "As the owner, you will need to remove other members before leaving."
+                : isAr
+                  ? "هل تريد مغادرة هذه المجموعة؟"
+                  : "Are you sure you want to leave this group?"
+          }
+          confirmLabel={isAr ? "تأكيد" : "Confirm"}
+          destructive={isOwner && members.length === 1}
+          loading={busyKey === "leave"}
+          onCancel={() => setConfirmLeave(false)}
+          onConfirm={() => void handleLeave()}
+        />
 
-        {/* Confirm Remove Member Modal */}
-        <Modal
+        <ConfirmDialog
           visible={Boolean(memberToRemove)}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setMemberToRemove(null)}
-        >
-          <View className="flex-1 items-center justify-center bg-black/50 p-6">
-            <Card className="w-full max-w-sm gap-4 p-6">
-              <Text className="text-xl font-bold text-foreground">
-                {isAr ? "إزالة العضو؟" : "Remove member?"}
-              </Text>
-              <Text className="text-sm leading-5 text-muted">
-                {memberToRemove
-                  ? isAr
-                    ? `هل تريد إزالة ${memberToRemove.displayName} من المجموعة؟`
-                    : `Remove ${memberToRemove.displayName} from this group?`
-                  : ""}
-              </Text>
-              <View className="flex-row gap-3">
-                <View className="flex-1">
-                  <SecondaryButton
-                    title={isAr ? "إلغاء" : "Cancel"}
-                    compact
-                    onPress={() => setMemberToRemove(null)}
-                  />
-                </View>
-                <View className="flex-1">
-                  <PrimaryButton
-                    title={isAr ? "إزالة" : "Remove"}
-                    compact
-                    loading={Boolean(
-                      memberToRemove && busyKey === `remove:${memberToRemove.userId}`,
-                    )}
-                    onPress={() => void handleRemoveMember()}
-                  />
-                </View>
-              </View>
-            </Card>
-          </View>
-        </Modal>
-      </AppScreen>
+          title={isAr ? "إزالة العضو؟" : "Remove member?"}
+          description={
+            memberToRemove
+              ? isAr
+                ? `هل تريد إزالة ${memberToRemove.displayName} من المجموعة؟`
+                : `Remove ${memberToRemove.displayName} from this group?`
+              : ""
+          }
+          confirmLabel={isAr ? "إزالة" : "Remove"}
+          destructive
+          loading={Boolean(
+            memberToRemove && busyKey === `remove:${memberToRemove.userId}`,
+          )}
+          onCancel={() => setMemberToRemove(null)}
+          onConfirm={() => void handleRemoveMember()}
+        />
+      </Screen>
     </AuthGuard>
   );
 }

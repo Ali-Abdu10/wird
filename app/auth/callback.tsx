@@ -2,15 +2,20 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Image, Text, View } from "react-native";
+import { Image, Text, View } from "react-native";
 
-import { AppScreen } from "@/components/ui/app-screen";
-import { PrimaryButton, SecondaryButton } from "@/components/ui/wird-ui";
+import {
+  LoadingView,
+  PrimaryButton,
+  Screen,
+  SecondaryButton,
+} from "@/components/ui";
 import { isOAuthCancellation, parseAuthCallbackParams } from "@/config/deep-links";
 import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/lib/auth-provider";
 import { useLocalization } from "@/lib/localization-provider";
 import { getSupabaseClient } from "@/services/supabase/client";
+import { radii, spacing, typography } from "@/theme";
 
 const logoIcon = require("@/assets/images/wird-logo-mark.png");
 
@@ -27,7 +32,7 @@ export default function AuthCallbackScreen() {
     error_description?: string;
   }>();
   const incomingUrl = Linking.useURL();
-  const { language } = useLocalization();
+  const { language, isRTL } = useLocalization();
   const isAr = language === "ar";
   const isArRef = useRef(isAr);
   useEffect(() => {
@@ -253,34 +258,71 @@ export default function AuthCallbackScreen() {
 
   if (state === "error" || profileFailed) {
     return (
-      <AppScreen scroll={false}>
-        <View className="flex-1 items-center justify-center gap-6 px-4">
+      <Screen scroll={false}>
+        <View
+          style={{
+            flex: 1,
+            alignItems: "center",
+            justifyContent: "center",
+            gap: spacing.xxl,
+          }}
+        >
           <View
-            style={{ backgroundColor: `${colors.error}18` }}
-            className="h-16 w-16 items-center justify-center rounded-3xl"
+            style={{
+              width: 64,
+              height: 64,
+              borderRadius: radii.card,
+              backgroundColor: colors.errorSoft,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
           >
-            <Ionicons
-              name="alert-circle-outline"
-              size={34}
-              color={colors.error}
-            />
+            <Ionicons name="alert-circle-outline" size={32} color={colors.error} />
           </View>
-          <View className="gap-2">
-            <Text className="text-center text-xs font-bold uppercase tracking-[2px] text-error">
+          <View style={{ gap: spacing.sm, maxWidth: 340 }}>
+            <Text
+              style={[
+                typography.eyebrow,
+                {
+                  color: colors.error,
+                  textAlign: "center",
+                  letterSpacing: isRTL ? 0 : 1.5,
+                  textTransform: isRTL ? "none" : "uppercase",
+                },
+              ]}
+            >
               {profileFailed
-                ? isAr ? "تعذّر تحميل الملف الشخصي" : "Profile unavailable"
+                ? isAr
+                  ? "تعذّر تحميل الملف الشخصي"
+                  : "Profile unavailable"
                 : errorType === "cancelled"
-                ? isAr ? "أُلغي تسجيل الدخول" : "Sign-in cancelled"
-                : errorType === "failed"
-                ? isAr ? "خطأ في تسجيل الدخول" : "Sign-in error"
-                : isAr ? "رابط غير صالح أو منتهٍ" : "Link expired or invalid"}
+                  ? isAr
+                    ? "أُلغي تسجيل الدخول"
+                    : "Sign-in cancelled"
+                  : errorType === "failed"
+                    ? isAr
+                      ? "خطأ في تسجيل الدخول"
+                      : "Sign-in error"
+                    : isAr
+                      ? "رابط غير صالح أو منتهٍ"
+                      : "Link expired or invalid"}
             </Text>
-            <Text className="text-center text-2xl font-bold text-foreground">
+            <Text
+              style={[
+                typography.screenTitle,
+                { color: colors.textPrimary, textAlign: "center" },
+              ]}
+            >
               {isAr
                 ? "تعذّر إتمام تسجيل الدخول"
                 : "Could not complete sign-in"}
             </Text>
-            <Text className="text-center text-base leading-6 text-muted">
+            <Text
+              style={[
+                typography.body,
+                { color: colors.textSecondary, textAlign: "center" },
+              ]}
+            >
               {profileFailed
                 ? isAr
                   ? "سجّلت الدخول، لكن تعذّر تحميل ملفك الشخصي. حاول مرة أخرى."
@@ -288,7 +330,7 @@ export default function AuthCallbackScreen() {
                 : errorMessage}
             </Text>
           </View>
-          <View className="w-full gap-3">
+          <View style={{ width: "100%", gap: spacing.md }}>
             {errorType === "recovery" ? (
               <PrimaryButton
                 title={isAr ? "طلب رابط جديد" : "Request new reset link"}
@@ -313,24 +355,34 @@ export default function AuthCallbackScreen() {
             />
           </View>
         </View>
-      </AppScreen>
+      </Screen>
     );
   }
 
   return (
-    <AppScreen scroll={false}>
-      <View className="flex-1 items-center justify-center gap-5">
+    <Screen scroll={false}>
+      <View
+        style={{
+          flex: 1,
+          alignItems: "center",
+          justifyContent: "center",
+          gap: spacing.xl,
+        }}
+      >
         <Image
           source={logoIcon}
-          className="h-20 w-20"
+          style={{ width: 80, height: 80 }}
           resizeMode="contain"
           accessibilityLabel="WIRD"
         />
-        <ActivityIndicator color={colors.primary} />
-        <Text className="text-sm text-muted">
-          {isAr ? "جارٍ إتمام تسجيل الدخول الآمن…" : "Completing secure sign-in…"}
-        </Text>
+        <View style={{ height: 64 }}>
+          <LoadingView
+            label={
+              isAr ? "جارٍ إتمام تسجيل الدخول الآمن…" : "Completing secure sign-in…"
+            }
+          />
+        </View>
       </View>
-    </AppScreen>
+    </Screen>
   );
 }

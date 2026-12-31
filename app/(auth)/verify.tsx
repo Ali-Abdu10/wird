@@ -3,20 +3,28 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { AppScreen } from "@/components/ui/app-screen";
-import { InputField, PrimaryButton, SecondaryButton } from "@/components/ui/wird-ui";
+import {
+  FeedbackBanner,
+  PrimaryButton,
+  Screen,
+  SecondaryButton,
+  TextInputField,
+} from "@/components/ui";
 import { validateEmail } from "@/features/auth/validation";
 import { useColors } from "@/hooks/use-colors";
 import { useLocalization } from "@/lib/localization-provider";
 import { resendVerification } from "@/services/supabase/auth";
+import { radii, spacing, typography } from "@/theme";
 
 export default function VerifyScreen() {
   const params = useLocalSearchParams<{ email?: string }>();
   const initialEmail =
     typeof params.email === "string" ? params.email.trim() : "";
-  const { language } = useLocalization();
+  const { language, isRTL } = useLocalization();
   const isAr = language === "ar";
   const colors = useColors();
+  const textAlign = isRTL ? "right" : "left";
+  const writingDirection = isRTL ? "rtl" : "ltr";
 
   const [emailInput, setEmailInput] = useState(initialEmail);
   const [message, setMessage] = useState("");
@@ -55,23 +63,59 @@ export default function VerifyScreen() {
   };
 
   return (
-    <AppScreen>
-      <View className="flex-1 justify-center gap-7 py-8">
+    <Screen keyboardAvoiding>
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          gap: spacing.section,
+          paddingVertical: spacing.xxl,
+        }}
+      >
         <View
-          style={{ backgroundColor: `${colors.primary}14` }}
-          className="h-20 w-20 items-center justify-center rounded-3xl"
+          style={{
+            width: 64,
+            height: 64,
+            borderRadius: radii.card,
+            backgroundColor: colors.surfaceSecondary,
+            borderWidth: 1,
+            borderColor: colors.border,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
         >
-          <Ionicons name="mail-open-outline" size={38} color={colors.primary} />
+          <Ionicons name="mail-open-outline" size={30} color={colors.primaryText} />
         </View>
 
-        <View className="gap-3">
-          <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
+        <View style={{ gap: spacing.md }}>
+          <Text
+            style={[
+              typography.eyebrow,
+              {
+                color: colors.primaryText,
+                textAlign,
+                writingDirection,
+                letterSpacing: isRTL ? 0 : 1.5,
+                textTransform: isRTL ? "none" : "uppercase",
+              },
+            ]}
+          >
             {isAr ? "خطوة أخيرة" : "One more step"}
           </Text>
-          <Text className="text-4xl font-bold leading-tight text-foreground">
+          <Text
+            style={[
+              typography.display,
+              { color: colors.textPrimary, textAlign, writingDirection },
+            ]}
+          >
             {isAr ? "تحقق من بريدك." : "Check your inbox."}
           </Text>
-          <Text className="text-base leading-7 text-muted">
+          <Text
+            style={[
+              typography.body,
+              { color: colors.textSecondary, textAlign, writingDirection },
+            ]}
+          >
             {initialEmail
               ? isAr
                 ? `أرسلنا رابط تحقق إلى ${initialEmail}. أكّد بريدك الإلكتروني قبل الدخول إلى مساحتك الخاصة في وِرد.`
@@ -83,7 +127,7 @@ export default function VerifyScreen() {
         </View>
 
         {!initialEmail ? (
-          <InputField
+          <TextInputField
             label={isAr ? "البريد الإلكتروني" : "Email"}
             value={emailInput}
             onChangeText={setEmailInput}
@@ -94,16 +138,10 @@ export default function VerifyScreen() {
         ) : null}
 
         {message ? (
-          <Text
-            className={`rounded-2xl p-3.5 text-sm leading-5 ${
-              isError ? "bg-error/10 text-error" : "bg-primary/10 text-primary"
-            }`}
-          >
-            {message}
-          </Text>
+          <FeedbackBanner message={message} tone={isError ? "error" : "success"} />
         ) : null}
 
-        <View className="gap-3">
+        <View style={{ gap: spacing.md }}>
           <PrimaryButton
             title={
               loading
@@ -124,6 +162,6 @@ export default function VerifyScreen() {
           />
         </View>
       </View>
-    </AppScreen>
+    </Screen>
   );
 }
