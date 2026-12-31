@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import struct
+from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,6 +20,37 @@ BASE = ROOT / "assets/quran/mushaf-poc"
 DB_PATH = BASE / "layout/qpc-v1-15-lines.db"
 GLYPH_PATH = BASE / "script/qpc-v1-glyph-codes-wbw.json"
 OUTPUT_PATH = BASE / "page-1.json"
+METRICS_PATH = BASE / "font-metrics-p1.json"
+FONT_PATH = BASE / "fonts/p1.ttf"
+
+
+def font_metrics(codepoints: list[int]) -> dict:
+    """Advance widths (font units) the renderer uses to place each glyph."""
+    spec = spec_from_file_location(
+        "mushaf_validate", ROOT / "scripts/validate-mushaf-poc.py"
+    )
+    validator = module_from_spec(spec)
+    spec.loader.exec_module(validator)
+    cmap, _ = validator.font_character_map(FONT_PATH)
+
+    data = FONT_PATH.read_bytes()
+    tables = {}
+    for index in range(struct.unpack_from(">H", data, 4)[0]):
+        offset = 12 + index * 16
+        tables[data[offset:offset + 4].decode("ascii")] = struct.unpack_from(
+            ">I", data, offset + 8
+        )[0]
+    metric_count = struct.unpack_from(">H", data, tables["hhea"] + 34)[0]
+
+    def advance(codepoint: int) -> int:
+        glyph_id = min(cmap[codepoint], metric_count - 1)
+        return struct.unpack_from(">H", data, tables["hmtx"] + glyph_id * 4)[0]
+
+    return {
+        "unitsPerEm": struct.unpack_from(">H", data, tables["head"] + 18)[0],
+        "spaceAdvance": advance(0x20),
+        "advances": {f"{cp:04X}": advance(cp) for cp in codepoints},
+    }
 
 
 def main() -> None:
@@ -128,6 +161,13 @@ def main() -> None:
     OUTPUT_PATH.write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
+    )
+
+    codepoints = sorted(
+        ord(glyph["text"]) for line in output_lines for glyph in line["glyphs"]
+    )
+    METRICS_PATH.write_text(
+        json.dumps(font_metrics(codepoints), indent=2) + "\n", encoding="utf-8"
     )
 
     print(f"Extracted page 1: {len(output_lines)} layout lines")

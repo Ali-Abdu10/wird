@@ -13,12 +13,21 @@ python scripts/extract-mushaf-page.py
 
 The script uses Python's standard library only. It reads the SQLite layout database
 and word-by-word glyph JSON, validates their word-ID ranges, and writes
-`assets/quran/mushaf-poc/page-1.json`.
+`assets/quran/mushaf-poc/page-1.json`, plus `font-metrics-p1.json` (the glyph
+advance widths read from `p1.ttf`).
 
 The glyph JSON's `id` values are matched to the layout database's
 `first_word_id` / `last_word_id` ranges. The resulting glyph strings must be
 rendered with the matching `p1.ttf` font; do not substitute the existing Tanzil
 Unicode text for the glyph strings.
+
+## Rendering rule
+
+Draw every glyph as its own `Text`, positioned by `lib/quran/mushaf-layout.ts`.
+Never join glyphs into a line string, and never use `numberOfLines` or ellipsis
+with this font. `p1.ttf` maps ASCII characters to Quran words too: `.` draws the
+same glyph as مَلِكِ, so a truncated line ending in `...` showed that word three
+times. `tests/mushaf-rendering.test.ts` covers this.
 
 ## Current scope
 
