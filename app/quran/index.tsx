@@ -167,7 +167,7 @@ export default function QuranReaderScreen() {
           </Text>
         </View>
         <Text
-          className="text-2xl font-bold"
+          className="text-[28px] font-bold tracking-[-0.5px]"
           style={{ color: colors.foreground }}
         >
           {surah.name}
@@ -213,7 +213,7 @@ export default function QuranReaderScreen() {
               <Text className="text-[11px] font-bold uppercase tracking-[2.5px] text-accent">
                 {isAr ? "المصحف بدون إنترنت" : "Offline Quran"}
               </Text>
-              <Text className="text-xl font-bold text-foreground">
+              <Text className="text-[26px] font-bold leading-[34px] tracking-[-0.4px] text-foreground">
                 {isAr ? "قارئ القرآن" : "Quran reader"}
               </Text>
             </View>

@@ -385,7 +385,7 @@ export default function GroupDetailsScreen() {
                     {group.description}
                   </Text>
                 ) : null}
-                <Text className="text-xs font-semibold text-primary">
+                <Text className="text-[11px] font-semibold tracking-[0.2px] text-accent">
                   {formatServerDate(summary!.serverToday, language)} · {group.timezone}
                 </Text>
               </View>
@@ -740,7 +740,7 @@ export default function GroupDetailsScreen() {
           >
             <View className="gap-4 rounded-t-[32px] border-t border-border bg-background p-6 pb-8">
               <View className="flex-row items-center justify-between gap-3">
-                <Text className="text-xl font-bold text-foreground">
+                <Text className="text-[26px] font-bold leading-[34px] tracking-[-0.4px] text-foreground">
                   {isAr ? "تحديد خطة الوِرد" : "Set wird plan"}
                 </Text>
                 <SecondaryButton
@@ -849,7 +849,7 @@ export default function GroupDetailsScreen() {
               className="gap-4 rounded-t-[32px] border-t border-border bg-background p-6 pb-8"
             >
               <View className="flex-row items-center justify-between gap-3">
-                <Text className="text-xl font-bold text-foreground">
+                <Text className="text-[26px] font-bold leading-[34px] tracking-[-0.4px] text-foreground">
                   {isAr ? "دعوة الأصدقاء" : "Invite friends"}
                 </Text>
                 <SecondaryButton
@@ -929,7 +929,7 @@ export default function GroupDetailsScreen() {
           >
             <View className="gap-4 rounded-t-[32px] border-t border-border bg-background p-6 pb-8">
               <View className="flex-row items-center justify-between gap-3">
-                <Text className="text-xl font-bold text-foreground">
+                <Text className="text-[26px] font-bold leading-[34px] tracking-[-0.4px] text-foreground">
                   {isAr ? "تعديل المجموعة" : "Edit group"}
                 </Text>
                 <SecondaryButton
@@ -987,7 +987,7 @@ export default function GroupDetailsScreen() {
         >
           <View className="flex-1 items-center justify-center bg-black/50 p-6">
             <Card className="w-full max-w-sm gap-4 p-6">
-              <Text className="text-xl font-bold text-foreground">
+              <Text className="text-[26px] font-bold leading-[34px] tracking-[-0.4px] text-foreground">
                 {isOwner && members.length === 1
                   ? isAr
                     ? "حذف المجموعة؟"
@@ -1039,7 +1039,7 @@ export default function GroupDetailsScreen() {
         >
           <View className="flex-1 items-center justify-center bg-black/50 p-6">
             <Card className="w-full max-w-sm gap-4 p-6">
-              <Text className="text-xl font-bold text-foreground">
+              <Text className="text-[26px] font-bold leading-[34px] tracking-[-0.4px] text-foreground">
                 {isAr ? "إزالة العضو؟" : "Remove member?"}
               </Text>
               <Text className="text-sm leading-5 text-muted">
