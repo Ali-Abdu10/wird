@@ -1,11 +1,17 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { I18nManager, Platform } from "react-native";
+import { I18nManager, Platform, View } from "react-native";
 
-import { directionByLanguage, messages, type SupportedLanguage } from "@/config/localization";
+import {
+  defaultLanguage,
+  directionByLanguage,
+  messages,
+  type SupportedLanguage,
+} from "@/config/localization";
 
 type LocalizationContextValue = {
   language: SupportedLanguage;
+  direction: "ltr" | "rtl";
   isRTL: boolean;
   setLanguage: (language: SupportedLanguage) => void;
   t: (key: keyof (typeof messages)["en"]) => string;
@@ -15,31 +21,56 @@ const STORAGE_KEY = "wird.language";
 const LocalizationContext = createContext<LocalizationContextValue | null>(null);
 
 export function LocalizationProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguageState] = useState<SupportedLanguage>("en");
+  const [language, setLanguageState] = useState<SupportedLanguage>(defaultLanguage);
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY).then((stored) => {
-      if (stored === "en" || stored === "ar") setLanguageState(stored);
-    });
+    let active = true;
+    void AsyncStorage.getItem(STORAGE_KEY)
+      .then((stored) => {
+        if (active && (stored === "en" || stored === "ar")) {
+          setLanguageState(stored);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
   }, []);
+
+  const direction = directionByLanguage[language];
+  const isRTL = direction === "rtl";
+
+  useEffect(() => {
+    if (Platform.OS !== "web") {
+      I18nManager.allowRTL(true);
+    }
+    if (typeof document !== "undefined") {
+      document.documentElement.dir = direction;
+      document.documentElement.lang = language;
+    }
+  }, [direction, language]);
 
   const setLanguage = useCallback((nextLanguage: SupportedLanguage) => {
     setLanguageState(nextLanguage);
     void AsyncStorage.setItem(STORAGE_KEY, nextLanguage);
-    if (Platform.OS !== "web") I18nManager.allowRTL(true);
   }, []);
 
-  const value = useMemo<LocalizationContextValue>(() => {
-    const direction = directionByLanguage[language];
-    return {
+  const value = useMemo<LocalizationContextValue>(
+    () => ({
       language,
-      isRTL: direction === "rtl",
+      direction,
+      isRTL,
       setLanguage,
       t: (key) => messages[language][key],
-    };
-  }, [language, setLanguage]);
+    }),
+    [direction, isRTL, language, setLanguage],
+  );
 
-  return <LocalizationContext.Provider value={value}>{children}</LocalizationContext.Provider>;
+  return (
+    <LocalizationContext.Provider value={value}>
+      <View style={{ flex: 1, direction }}>{children}</View>
+    </LocalizationContext.Provider>
+  );
 }
 
 export function useLocalization() {

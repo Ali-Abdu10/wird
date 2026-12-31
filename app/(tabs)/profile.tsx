@@ -1,24 +1,27 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Modal, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
-import { AppScreen } from "@/components/ui/app-screen";
-import { PreferenceControls } from "@/components/ui/preference-controls";
 import {
   Avatar,
   Card,
-  InputField,
+  ConfirmDialog,
+  FeedbackBanner,
+  ListItem,
+  PreferenceControls,
   PrimaryButton,
-  SecondaryButton,
+  Screen,
   SectionHeader,
-} from "@/components/ui/wird-ui";
+  TextInputField,
+} from "@/components/ui";
 import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/lib/auth-provider";
 import { shortInitials } from "@/lib/format";
 import { useLocalization } from "@/lib/localization-provider";
 import { deleteAccount } from "@/services/supabase/auth";
 import { getMyDashboard } from "@/services/supabase/wird";
+import { spacing, typography } from "@/theme";
 
 type SettingItem = {
   icon: keyof typeof Ionicons.glyphMap;
@@ -87,12 +90,28 @@ export default function ProfileScreen() {
 
   if (!profile) {
     return (
-      <AppScreen>
-        <View className="flex-1 justify-center gap-4">
-          <Text className="text-3xl font-bold text-foreground">
+      <Screen>
+        <View style={{ flex: 1, justifyContent: "center", gap: spacing.lg }}>
+          <Text
+            style={[
+              typography.screenTitle,
+              {
+                color: colors.textPrimary,
+                textAlign: isRTL ? "right" : "left",
+              },
+            ]}
+          >
             {isAr ? "الملف الشخصي غير متاح" : "Profile unavailable"}
           </Text>
-          <Text className="text-base leading-7 text-muted">
+          <Text
+            style={[
+              typography.body,
+              {
+                color: colors.textSecondary,
+                textAlign: isRTL ? "right" : "left",
+              },
+            ]}
+          >
             {status === "missing_config"
               ? isAr
                 ? "اربط مشروع Supabase مصرح به لتحميل ملفك الشخصي."
@@ -102,7 +121,7 @@ export default function ProfileScreen() {
                 : "Your profile is still loading or could not be found."}
           </Text>
         </View>
-      </AppScreen>
+      </Screen>
     );
   }
 
@@ -134,32 +153,40 @@ export default function ProfileScreen() {
   ];
 
   return (
-    <AppScreen>
-      <View className="gap-6">
-        {/* Profile Header Card */}
-        <Card variant="hero" className="items-center gap-3 py-7">
+    <Screen>
+      <View style={{ gap: spacing.xxl }}>
+        <Card
+          style={{
+            alignItems: "center",
+            gap: spacing.md,
+            paddingVertical: spacing.xxl + spacing.xs,
+          }}
+        >
           <Avatar
             initials={shortInitials(profile.id, profile.displayName)}
-            color={colors.primary}
+            tone="primary"
             size={84}
             imageUrl={profile.avatarUrl}
           />
-          <View className="items-center gap-1">
-            <Text className="text-2xl font-bold text-foreground">
+          <View style={{ alignItems: "center", gap: spacing.xs }}>
+            <Text style={[typography.screenTitle, { color: colors.textPrimary }]}>
               {profile.displayName}
             </Text>
-            <Text className="text-sm font-semibold text-primary">
+            <Text style={[typography.label, { color: colors.primaryText }]}>
               @{profile.username}
             </Text>
             {session?.user.email ? (
-              <Text className="text-xs text-muted">{session.user.email}</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                {session.user.email}
+              </Text>
             ) : null}
-            <Text className="text-xs text-muted">{profile.timezone}</Text>
+            <Text style={[typography.caption, { color: colors.textSecondary }]}>
+              {profile.timezone}
+            </Text>
           </View>
         </Card>
 
-        {/* Live Stats Row */}
-        <View className="flex-row gap-3">
+        <View style={{ flexDirection: "row", gap: spacing.md }}>
           <Stat
             value={stats ? String(stats.streak) : "—"}
             label={isAr ? "أيام متتالية" : "day streak"}
@@ -174,57 +201,28 @@ export default function ProfileScreen() {
           />
         </View>
 
-        {/* Preferences Card */}
-        <Card variant="elevated" className="gap-4">
+        <Card style={{ gap: spacing.xs }}>
           <SectionHeader title={isAr ? "التفضيلات" : "Preferences"} />
           <PreferenceControls />
         </Card>
 
-        {/* Account Section */}
         <View>
           <SectionHeader title={isAr ? "الحساب" : "Account"} />
-          <Card className="p-2">
+          <Card padded={false}>
             {settings.map((setting, idx) => (
-              <Pressable
+              <ListItem
                 key={setting.labelEn}
-                accessibilityRole="button"
+                divider={idx > 0}
+                leadingIcon={setting.icon}
+                title={isAr ? setting.labelAr : setting.labelEn}
+                showChevron
                 onPress={setting.onPress}
-                style={({ pressed }) => [
-                  {
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 12,
-                    paddingVertical: 14,
-                    paddingHorizontal: 12,
-                    borderRadius: 16,
-                    backgroundColor: pressed
-                      ? colors.surfaceMuted
-                      : "transparent",
-                    borderTopWidth: idx > 0 ? 1 : 0,
-                    borderTopColor: colors.border,
-                  },
-                ]}
-              >
-                <View
-                  style={{ backgroundColor: `${colors.primary}14` }}
-                  className="h-10 w-10 items-center justify-center rounded-xl"
-                >
-                  <Ionicons name={setting.icon} size={19} color={colors.primary} />
-                </View>
-                <Text className="flex-1 text-[15px] font-bold text-foreground">
-                  {isAr ? setting.labelAr : setting.labelEn}
-                </Text>
-                <Ionicons
-                  name={isRTL ? "chevron-back" : "chevron-forward"}
-                  size={19}
-                  color={colors.muted}
-                />
-              </Pressable>
+              />
             ))}
           </Card>
         </View>
 
-        <View className="gap-3">
+        <View style={{ gap: spacing.md }}>
           <PrimaryButton
             title={isAr ? "تسجيل الخروج" : "Log out"}
             icon="log-out-outline"
@@ -237,100 +235,83 @@ export default function ProfileScreen() {
               setDeleteError(null);
               setShowDeleteModal(true);
             }}
-            className="items-center py-3"
+            style={({ pressed }) => ({
+              minHeight: 44,
+              alignItems: "center",
+              justifyContent: "center",
+              opacity: pressed ? 0.7 : 1,
+            })}
           >
-            <Text className="text-sm font-bold text-error">
+            <Text style={[typography.label, { color: colors.error }]}>
               {isAr ? "حذف الحساب نهائيًا" : "Delete account permanently"}
             </Text>
           </Pressable>
         </View>
       </View>
 
-      {/* Delete Account Confirmation Modal */}
-      <Modal
+      <ConfirmDialog
         visible={showDeleteModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowDeleteModal(false)}
+        title={isAr ? "حذف الحساب" : "Delete account"}
+        description={
+          isAr
+            ? `سيؤدي هذا إلى حذف حسابك وصداقاتك وسجل إتماماتك نهائيًا دون إمكانية التراجع. لتأكيد ذلك اكتب «${requiredConfirm}».`
+            : `This permanently deletes your account, friendships, and completion history and cannot be undone. Type "${requiredConfirm}" to confirm.`
+        }
+        confirmLabel={
+          deleting
+            ? isAr
+              ? "جارٍ الحذف…"
+              : "Deleting…"
+            : isAr
+              ? "حذف الحساب"
+              : "Delete"
+        }
+        destructive
+        loading={deleting}
+        confirmDisabled={!canConfirmDelete}
+        onCancel={() => setShowDeleteModal(false)}
+        onConfirm={() => void handleDeleteAccount()}
       >
-        <View
-          style={{ direction: isRTL ? "rtl" : "ltr" }}
-          className="flex-1 items-center justify-center bg-black/55 p-6"
-        >
-          <Card className="w-full max-w-sm gap-4 p-6">
-            <View className="flex-row items-center gap-2.5">
-              <Ionicons name="warning-outline" size={24} color={colors.error} />
-              <Text className="text-xl font-bold text-foreground">
-                {isAr ? "حذف الحساب" : "Delete account"}
-              </Text>
-            </View>
-            <Text className="text-sm leading-5 text-muted">
-              {isAr
-                ? `سيؤدي هذا إلى حذف حسابك وصداقاتك وسجل إتماماتك نهائيًا دون إمكانية التراجع. لتأكيد ذلك اكتب «${requiredConfirm}».`
-                : `This permanently deletes your account, friendships, and completion history and cannot be undone. Type "${requiredConfirm}" to confirm.`}
-            </Text>
-            <InputField
-              label={
-                isAr
-                  ? `اكتب «${requiredConfirm}» للتأكيد`
-                  : `Type "${requiredConfirm}" to confirm`
-              }
-              value={confirmWord}
-              onChangeText={setConfirmWord}
-              autoCapitalize="characters"
-              placeholder={requiredConfirm}
-            />
-            {deleteError ? (
-              <Text className="rounded-2xl bg-error/10 p-3 text-sm text-error">
-                {deleteError}
-              </Text>
-            ) : null}
-            <View className="flex-row gap-3">
-              <View className="flex-1">
-                <SecondaryButton
-                  title={isAr ? "إلغاء" : "Cancel"}
-                  compact
-                  onPress={() => setShowDeleteModal(false)}
-                />
-              </View>
-              <View className="flex-1">
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={!canConfirmDelete || deleting}
-                  onPress={() => void handleDeleteAccount()}
-                  style={{
-                    minHeight: 44,
-                    borderRadius: 14,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    backgroundColor: colors.error,
-                    opacity: !canConfirmDelete || deleting ? 0.45 : 1,
-                  }}
-                >
-                  <Text className="text-[15px] font-bold text-white">
-                    {deleting
-                      ? isAr
-                        ? "جارٍ الحذف…"
-                        : "Deleting…"
-                      : isAr
-                        ? "حذف الحساب"
-                        : "Delete"}
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
-          </Card>
-        </View>
-      </Modal>
-    </AppScreen>
+        <TextInputField
+          label={
+            isAr
+              ? `اكتب «${requiredConfirm}» للتأكيد`
+              : `Type "${requiredConfirm}" to confirm`
+          }
+          value={confirmWord}
+          onChangeText={setConfirmWord}
+          autoCapitalize="characters"
+          placeholder={requiredConfirm}
+        />
+        {deleteError ? <FeedbackBanner message={deleteError} tone="error" /> : null}
+      </ConfirmDialog>
+    </Screen>
   );
 }
 
 function Stat({ value, label }: { value: string; label: string }) {
+  const colors = useColors();
   return (
-    <Card variant="elevated" className="flex-1 items-center gap-1 p-3.5">
-      <Text className="text-2xl font-bold text-primary">{value}</Text>
-      <Text className="text-[11px] font-semibold text-muted">{label}</Text>
+    <Card
+      style={{
+        flex: 1,
+        alignItems: "center",
+        gap: spacing.xs,
+        paddingVertical: spacing.lg,
+        paddingHorizontal: spacing.sm,
+      }}
+    >
+      <Text style={[typography.screenTitle, { color: colors.primaryText }]}>
+        {value}
+      </Text>
+      <Text
+        style={[
+          typography.badge,
+          { color: colors.textSecondary, textAlign: "center" },
+        ]}
+      >
+        {label}
+      </Text>
     </Card>
   );
 }

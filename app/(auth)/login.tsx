@@ -1,28 +1,34 @@
-import { Ionicons } from "@expo/vector-icons";
 import { Link, router } from "expo-router";
 import { useState } from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { Image, Text, View } from "react-native";
 
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
-import { AppScreen } from "@/components/ui/app-screen";
-import { InputField, PrimaryButton } from "@/components/ui/wird-ui";
+import {
+  FeedbackBanner,
+  PasswordInput,
+  PrimaryButton,
+  Screen,
+  TextInputField,
+} from "@/components/ui";
 import { validateEmail } from "@/features/auth/validation";
 import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/lib/auth-provider";
 import { useLocalization } from "@/lib/localization-provider";
 import { login } from "@/services/supabase/auth";
+import { spacing, typography } from "@/theme";
 
 const logoIcon = require("@/assets/images/wird-logo-mark.png");
 
 export default function LoginScreen() {
   const { consumeIntendedRoute } = useAuth();
-  const { language } = useLocalization();
+  const { language, isRTL } = useLocalization();
   const isAr = language === "ar";
   const colors = useColors();
+  const textAlign = isRTL ? "right" : "left";
+  const writingDirection = isRTL ? "rtl" : "ltr";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
@@ -49,23 +55,51 @@ export default function LoginScreen() {
   };
 
   return (
-    <AppScreen>
-      <View className="flex-1 justify-center gap-7 py-6">
-        <View className="gap-4">
+    <Screen keyboardAvoiding>
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          gap: spacing.section,
+          paddingVertical: spacing.xxl,
+        }}
+      >
+        <View style={{ gap: spacing.lg }}>
           <Image
             source={logoIcon}
-            className="h-14 w-14"
+            style={{ width: 56, height: 56 }}
             resizeMode="contain"
             accessibilityLabel="WIRD"
           />
-          <View className="gap-2">
-            <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
+          <View style={{ gap: spacing.sm }}>
+            <Text
+              style={[
+                typography.eyebrow,
+                {
+                  color: colors.primaryText,
+                  textAlign,
+                  writingDirection,
+                  letterSpacing: isRTL ? 0 : 1.5,
+                  textTransform: isRTL ? "none" : "uppercase",
+                },
+              ]}
+            >
               {isAr ? "مرحباً بعودتك" : "Welcome back"}
             </Text>
-            <Text className="text-4xl font-bold leading-tight text-foreground">
+            <Text
+              style={[
+                typography.display,
+                { color: colors.textPrimary, textAlign, writingDirection },
+              ]}
+            >
               {isAr ? "عُد إلى وِردك." : "Return to your wird."}
             </Text>
-            <Text className="text-base leading-6 text-muted">
+            <Text
+              style={[
+                typography.body,
+                { color: colors.textSecondary, textAlign, writingDirection },
+              ]}
+            >
               {isAr
                 ? "مساحة هادئة للعادة التي تحب المحافظة عليها."
                 : "A calm space for the habit you want to keep."}
@@ -73,8 +107,8 @@ export default function LoginScreen() {
           </View>
         </View>
 
-        <View className="gap-4">
-          <InputField
+        <View style={{ gap: spacing.lg }}>
+          <TextInputField
             label={isAr ? "البريد الإلكتروني" : "Email"}
             value={email}
             onChangeText={setEmail}
@@ -82,58 +116,25 @@ export default function LoginScreen() {
             keyboardType="email-address"
             autoCapitalize="none"
           />
-          <View className="gap-2">
-            <InputField
-              label={isAr ? "كلمة المرور" : "Password"}
-              value={password}
-              onChangeText={setPassword}
-              placeholder={isAr ? "كلمة المرور" : "Your password"}
-              secureTextEntry={!showPassword}
-            />
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setShowPassword((value) => !value)}
-              style={({ pressed }) => [
-                {
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 6,
-                  alignSelf: "flex-end",
-                  paddingVertical: 4,
-                  opacity: pressed ? 0.7 : 1,
-                },
-              ]}
-            >
-              <Ionicons
-                name={showPassword ? "eye-off-outline" : "eye-outline"}
-                size={16}
-                color={colors.primary}
-              />
-              <Text className="text-sm font-bold text-primary">
-                {showPassword
-                  ? isAr
-                    ? "إخفاء كلمة المرور"
-                    : "Hide password"
-                  : isAr
-                    ? "إظهار كلمة المرور"
-                    : "Show password"}
-              </Text>
-            </Pressable>
-          </View>
+          <PasswordInput
+            label={isAr ? "كلمة المرور" : "Password"}
+            value={password}
+            onChangeText={setPassword}
+            placeholder={isAr ? "كلمة المرور" : "Your password"}
+          />
 
           <Link
             href="/(auth)/forgot"
-            className="self-end text-sm font-bold text-primary"
+            style={[
+              typography.label,
+              { color: colors.primaryText, alignSelf: "flex-end" },
+            ]}
           >
             {isAr ? "نسيت كلمة المرور؟" : "Forgot password?"}
           </Link>
         </View>
 
-        {message ? (
-          <Text className="rounded-2xl bg-error/10 p-3.5 text-sm leading-5 text-error">
-            {message}
-          </Text>
-        ) : null}
+        {message ? <FeedbackBanner message={message} tone="error" /> : null}
 
         <PrimaryButton
           title={
@@ -154,13 +155,16 @@ export default function LoginScreen() {
 
         <Link
           href="/(auth)/register"
-          className="text-center text-sm font-bold text-primary"
+          style={[
+            typography.label,
+            { color: colors.primaryText, textAlign: "center" },
+          ]}
         >
           {isAr
             ? "جديد في وِرد؟ أنشئ حسابك"
             : "New to WIRD? Create an account"}
         </Link>
       </View>
-    </AppScreen>
+    </Screen>
   );
 }

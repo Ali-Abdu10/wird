@@ -1,12 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Link } from "expo-router";
+import { Link, router } from "expo-router";
 import { useState } from "react";
-import { Image, Text, View } from "react-native";
+import { Image, Pressable, Text, View } from "react-native";
 
-import { AppScreen } from "@/components/ui/app-screen";
-import { PrimaryButton } from "@/components/ui/wird-ui";
+import { Card, PrimaryButton, Screen } from "@/components/ui";
 import { useColors } from "@/hooks/use-colors";
 import { useLocalization } from "@/lib/localization-provider";
+import { radii, spacing, typography } from "@/theme";
 
 const logoIcon = require("@/assets/images/wird-logo-mark.png");
 
@@ -26,7 +26,8 @@ const slides: Slide[] = [
     titleAr: "وردك اليومي الشخصي",
     titleEn: "Your personal daily wird",
     bodyAr: "اختر وتيرة قراءة تلائم يومك، ثم عُد إليها يوماً بعد يوم بهدوء.",
-    bodyEn: "Choose a reading rhythm that feels possible, then return to it one day at a time.",
+    bodyEn:
+      "Choose a reading rhythm that feels possible, then return to it one day at a time.",
   },
   {
     code: "02",
@@ -34,7 +35,8 @@ const slides: Slide[] = [
     titleAr: "رفقة تعينك على القراءة",
     titleEn: "Reading with friends",
     bodyAr: "المجموعات الخاصة تمنحك أُنس الصحبة دون أن تتحول إلى منافسة.",
-    bodyEn: "Private groups give your habit a gentle sense of company without turning it into a competition.",
+    bodyEn:
+      "Private groups give your habit a gentle sense of company without turning it into a competition.",
   },
   {
     code: "03",
@@ -42,84 +44,127 @@ const slides: Slide[] = [
     titleAr: "ثبات يدوم معاً",
     titleEn: "Consistency together",
     bodyAr: "الخطوات الصغيرة المستمرة تصبح أسهل حين يواظب من حولك معك.",
-    bodyEn: "Small, steady actions become easier when the people around you are trying too.",
+    bodyEn:
+      "Small, steady actions become easier when the people around you are trying too.",
   },
 ];
 
 export default function OnboardingScreen() {
   const [index, setIndex] = useState(0);
-  const { language } = useLocalization();
+  const { language, isRTL } = useLocalization();
   const isAr = language === "ar";
   const colors = useColors();
   const slide = slides[index];
+  const textAlign = isRTL ? "right" : "left";
+  const writingDirection = isRTL ? "rtl" : "ltr";
 
   return (
-    <AppScreen>
-      <View className="flex-1 justify-between gap-10 py-6">
-        <View className="gap-8">
-          <View className="flex-row items-center justify-between">
-            <View className="flex-row items-center gap-2.5">
-              <Image
-                source={logoIcon}
-                className="h-9 w-9"
-                resizeMode="contain"
-                accessibilityLabel="WIRD"
-              />
-              <Text className="text-xs font-bold uppercase tracking-[2.5px] text-primary">
-                {isAr ? `وِرد / ${slide.code}` : `WIRD / ${slide.code}`}
-              </Text>
-            </View>
-            <Link
-              href="/(auth)/welcome"
-              className="text-sm font-bold text-muted"
-            >
-              {isAr ? "تخطّي" : "Skip"}
-            </Link>
-          </View>
-
+    <Screen>
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "space-between",
+          gap: spacing.section,
+          paddingVertical: spacing.lg,
+        }}
+      >
+        <View style={{ gap: spacing.section }}>
           <View
             style={{
-              backgroundColor: colors.primary,
-              shadowColor: colors.primary,
-              shadowOffset: { width: 0, height: 14 },
-              shadowOpacity: 0.22,
-              shadowRadius: 28,
-              elevation: 8,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
             }}
-            className="h-60 items-center justify-center rounded-[40px]"
           >
             <View
               style={{
-                backgroundColor: `${colors.accent}2E`,
-                borderColor: `${colors.accent}55`,
-                borderWidth: 1,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: spacing.sm + 2,
               }}
-              className="h-28 w-28 items-center justify-center rounded-[32px]"
             >
-              <Ionicons name={slide.icon} size={52} color={colors.background} />
+              <Image
+                source={logoIcon}
+                style={{ width: 36, height: 36 }}
+                resizeMode="contain"
+                accessibilityLabel="WIRD"
+              />
+              <Text
+                style={[
+                  typography.eyebrow,
+                  {
+                    color: colors.primaryText,
+                    letterSpacing: isRTL ? 0 : 2,
+                    textTransform: isRTL ? "none" : "uppercase",
+                  },
+                ]}
+              >
+                {isAr ? `وِرد / ${slide.code}` : `WIRD / ${slide.code}`}
+              </Text>
             </View>
+            <Link href="/(auth)/welcome" asChild>
+              <Pressable accessibilityRole="link" hitSlop={8}>
+                <Text style={[typography.label, { color: colors.textSecondary }]}>
+                  {isAr ? "تخطّي" : "Skip"}
+                </Text>
+              </Pressable>
+            </Link>
           </View>
 
-          <View className="gap-3">
-            <Text className="text-4xl font-bold leading-tight text-foreground">
+          <Card
+            style={{
+              height: 220,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <View
+              style={{
+                width: 96,
+                height: 96,
+                borderRadius: radii.modal,
+                backgroundColor: colors.surfaceSecondary,
+                borderWidth: 1,
+                borderColor: colors.border,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Ionicons name={slide.icon} size={44} color={colors.primaryText} />
+            </View>
+          </Card>
+
+          <View style={{ gap: spacing.md }}>
+            <Text
+              style={[
+                typography.display,
+                { color: colors.textPrimary, textAlign, writingDirection },
+              ]}
+            >
               {isAr ? slide.titleAr : slide.titleEn}
             </Text>
-            <Text className="text-base leading-7 text-muted">
+            <Text
+              style={[
+                typography.body,
+                { color: colors.textSecondary, textAlign, writingDirection },
+              ]}
+            >
               {isAr ? slide.bodyAr : slide.bodyEn}
             </Text>
           </View>
         </View>
 
-        <View className="gap-4">
-          <View className="flex-row gap-2">
+        <View style={{ gap: spacing.lg }}>
+          <View style={{ flexDirection: "row", gap: spacing.sm }}>
             {slides.map((_, dot) => (
               <View
                 key={dot}
                 style={{
-                  backgroundColor:
-                    dot === index ? colors.primary : colors.border,
+                  flex: 1,
+                  height: 6,
+                  borderRadius: radii.pill,
+                  backgroundColor: dot === index ? colors.primary : colors.sage,
                 }}
-                className="h-2 flex-1 rounded-full"
               />
             ))}
           </View>
@@ -130,15 +175,13 @@ export default function OnboardingScreen() {
               onPress={() => setIndex((value) => value + 1)}
             />
           ) : (
-            <Link
-              href="/(auth)/register"
-              className="rounded-2xl bg-primary p-4 text-center text-[15px] font-bold text-background"
-            >
-              {isAr ? "ابدأ الآن" : "Get started"}
-            </Link>
+            <PrimaryButton
+              title={isAr ? "ابدأ الآن" : "Get started"}
+              onPress={() => router.push("/(auth)/register" as never)}
+            />
           )}
         </View>
       </View>
-    </AppScreen>
+    </Screen>
   );
 }

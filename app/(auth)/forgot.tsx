@@ -3,28 +3,34 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { AppScreen } from "@/components/ui/app-screen";
 import {
-  InputField,
+  FeedbackBanner,
   PrimaryButton,
+  Screen,
   SecondaryButton,
-} from "@/components/ui/wird-ui";
+  TextInputField,
+} from "@/components/ui";
 import { validateEmail } from "@/features/auth/validation";
 import { useColors } from "@/hooks/use-colors";
 import { useLocalization } from "@/lib/localization-provider";
 import { requestPasswordReset } from "@/services/supabase/auth";
+import { radii, spacing, typography } from "@/theme";
 
 export default function ForgotPasswordScreen() {
-  const { language } = useLocalization();
+  const { language, isRTL } = useLocalization();
   const isAr = language === "ar";
   const colors = useColors();
+  const textAlign = isRTL ? "right" : "left";
+  const writingDirection = isRTL ? "rtl" : "ltr";
 
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
+  const [isError, setIsError] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const submit = async () => {
     if (!validateEmail(email)) {
+      setIsError(true);
       setMessage(
         isAr ? "أدخل بريداً إلكترونياً صحيحاً." : "Enter a valid email address.",
       );
@@ -33,6 +39,7 @@ export default function ForgotPasswordScreen() {
     setLoading(true);
     const result = await requestPasswordReset(email);
     setLoading(false);
+    setIsError(Boolean(result.error));
     setMessage(
       result.error ??
         (isAr
@@ -42,30 +49,66 @@ export default function ForgotPasswordScreen() {
   };
 
   return (
-    <AppScreen>
-      <View className="flex-1 justify-center gap-7 py-8">
+    <Screen keyboardAvoiding>
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          gap: spacing.section,
+          paddingVertical: spacing.xxl,
+        }}
+      >
         <View
-          style={{ backgroundColor: `${colors.primary}14` }}
-          className="h-16 w-16 items-center justify-center rounded-3xl"
+          style={{
+            width: 56,
+            height: 56,
+            borderRadius: radii.control + 2,
+            backgroundColor: colors.surfaceSecondary,
+            borderWidth: 1,
+            borderColor: colors.border,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
         >
-          <Ionicons name="key-outline" size={30} color={colors.primary} />
+          <Ionicons name="key-outline" size={26} color={colors.primaryText} />
         </View>
 
-        <View className="gap-2">
-          <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
+        <View style={{ gap: spacing.sm }}>
+          <Text
+            style={[
+              typography.eyebrow,
+              {
+                color: colors.primaryText,
+                textAlign,
+                writingDirection,
+                letterSpacing: isRTL ? 0 : 1.5,
+                textTransform: isRTL ? "none" : "uppercase",
+              },
+            ]}
+          >
             {isAr ? "استعادة الحساب" : "Account recovery"}
           </Text>
-          <Text className="text-4xl font-bold leading-tight text-foreground">
+          <Text
+            style={[
+              typography.display,
+              { color: colors.textPrimary, textAlign, writingDirection },
+            ]}
+          >
             {isAr ? "استعد طريقك بسهولة." : "Find your way back."}
           </Text>
-          <Text className="text-base leading-6 text-muted">
+          <Text
+            style={[
+              typography.body,
+              { color: colors.textSecondary, textAlign, writingDirection },
+            ]}
+          >
             {isAr
               ? "أدخل بريدك الإلكتروني وسنرسل لك رابط استعادة آمناً."
               : "Enter your email and we'll send a secure recovery link."}
           </Text>
         </View>
 
-        <InputField
+        <TextInputField
           label={isAr ? "البريد الإلكتروني" : "Email"}
           value={email}
           onChangeText={setEmail}
@@ -75,12 +118,10 @@ export default function ForgotPasswordScreen() {
         />
 
         {message ? (
-          <Text className="rounded-2xl bg-primary/10 p-3.5 text-sm leading-5 text-primary">
-            {message}
-          </Text>
+          <FeedbackBanner message={message} tone={isError ? "error" : "info"} />
         ) : null}
 
-        <View className="gap-3">
+        <View style={{ gap: spacing.md }}>
           <PrimaryButton
             title={
               loading
@@ -100,12 +141,17 @@ export default function ForgotPasswordScreen() {
           />
         </View>
 
-        <Text className="text-xs leading-5 text-muted">
+        <Text
+          style={[
+            typography.caption,
+            { color: colors.textSecondary, textAlign, writingDirection },
+          ]}
+        >
           {isAr
             ? "حفاظاً على الخصوصية، تظهر نفس الرسالة سواء كان الحساب موجوداً أم لا."
             : "For privacy, the same message is shown whether or not an account exists."}
         </Text>
       </View>
-    </AppScreen>
+    </Screen>
   );
 }

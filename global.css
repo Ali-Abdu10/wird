@@ -1,3 +1,63 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  --color-primary: #173B32;
+  --color-primary-text: #173B32;
+  --color-primary-soft: #E3EBE7;
+  --color-on-primary: #FFFFFF;
+  --color-background: #F4F6F1;
+  --color-surface: #FFFFFF;
+  --color-surface-secondary: #E8EEE8;
+  --color-foreground: #242A26;
+  --color-muted: #66756B;
+  --color-border: #D9E2DA;
+  --color-sage: #DCE5DC;
+  --color-brass: #B88950;
+  --color-success: #1F6E4A;
+  --color-success-soft: #E7F2EC;
+  --color-warning: #785426;
+  --color-warning-soft: #F6EFE4;
+  --color-error: #B03636;
+  --color-error-soft: #F9EBEB;
+  --color-error-solid: #B03636;
+  --color-on-error: #FFFFFF;
+  --color-info: #2E5B73;
+  --color-info-soft: #E9F0F3;
+  --color-overlay: rgba(16, 25, 21, 0.48);
+  --color-shadow: #173B32;
+}
+
+:root[data-theme="dark"] {
+  --color-primary: #367866;
+  --color-primary-text: #8BC4B0;
+  --color-primary-soft: #1F362E;
+  --color-on-primary: #FFFFFF;
+  --color-background: #101915;
+  --color-surface: #19231E;
+  --color-surface-secondary: #222E27;
+  --color-foreground: #F1F1E9;
+  --color-muted: #9FB0A5;
+  --color-border: #344139;
+  --color-sage: #2A3830;
+  --color-brass: #D2A872;
+  --color-success: #75CE9F;
+  --color-success-soft: #1B2F25;
+  --color-warning: #E4C392;
+  --color-warning-soft: #2E271E;
+  --color-error: #F08A8A;
+  --color-error-soft: #311F20;
+  --color-error-solid: #A83A3A;
+  --color-on-error: #FFFFFF;
+  --color-info: #8AB8CE;
+  --color-info-soft: #1C2930;
+  --color-overlay: rgba(6, 10, 8, 0.68);
+  --color-shadow: #000000;
+}
+
+html,
+body {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+}

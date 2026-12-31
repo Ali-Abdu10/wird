@@ -1,20 +1,23 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
-import { AppScreen } from "@/components/ui/app-screen";
 import {
+  Badge,
   Card,
   EmptyState,
-  Pill,
-  SecondaryButton,
+  FeedbackBanner,
+  ListItem,
+  Screen,
+  ScreenHeader,
   SectionHeader,
   Skeleton,
-} from "@/components/ui/wird-ui";
+} from "@/components/ui";
 import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/lib/auth-provider";
 import { useLocalization } from "@/lib/localization-provider";
 import { listActivityEvents } from "@/services/supabase/notifications";
+import { radii, spacing } from "@/theme";
 import type { ActivityItem } from "@/types/domain";
 
 export default function ActivityScreen() {
@@ -49,41 +52,35 @@ export default function ActivityScreen() {
   }, [load]);
 
   return (
-    <AppScreen>
-      <View className="gap-6">
-        <View className="gap-1.5">
-          <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
-            {isAr ? "وتيرتك" : "Your rhythm"}
-          </Text>
-          <Text className="text-3xl font-bold text-foreground">
-            {isAr ? "النشاط" : "Activity"}
-          </Text>
-          <Text className="text-sm leading-6 text-muted">
-            {isAr
+    <Screen>
+      <View style={{ gap: spacing.xxl }}>
+        <ScreenHeader
+          eyebrow={isAr ? "وتيرتك" : "Your rhythm"}
+          title={isAr ? "النشاط" : "Activity"}
+          subtitle={
+            isAr
               ? "سجل موثّق لك ولمجموعاتك الخاصة."
-              : "Verified activity across you and your private reading groups."}
-          </Text>
-        </View>
+              : "Verified activity across you and your private reading groups."
+          }
+        />
 
         {error ? (
-          <Card className="gap-3 border-error/30 bg-error/10 p-4">
-            <Text className="text-sm leading-5 text-error">{error}</Text>
-            <SecondaryButton
-              title={isAr ? "إعادة المحاولة" : "Retry"}
-              compact
-              onPress={() => void load()}
-            />
-          </Card>
+          <FeedbackBanner
+            message={error}
+            tone="error"
+            actionLabel={isAr ? "إعادة المحاولة" : "Retry"}
+            onAction={() => void load()}
+          />
         ) : null}
 
         {loading ? (
-          <View className="gap-3">
+          <View style={{ gap: spacing.md }}>
             <Skeleton height={18} width="35%" />
-            <Card className="gap-4 p-4">
+            <Card style={{ gap: spacing.lg }}>
               {[0, 1, 2].map((item) => (
-                <View key={item} className="flex-row items-center gap-3">
-                  <Skeleton height={40} width={40} borderRadius={20} />
-                  <View className="flex-1 gap-2">
+                <View key={item} style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+                  <Skeleton height={40} width={40} borderRadius={radii.control} />
+                  <View style={{ flex: 1, gap: spacing.sm }}>
                     <Skeleton height={14} width="45%" />
                     <Skeleton height={12} width="70%" />
                   </View>
@@ -96,43 +93,43 @@ export default function ActivityScreen() {
             <SectionHeader
               title={isAr ? "أحدث الإنجازات" : "Recent events"}
             />
-            <Card variant="elevated" className="gap-1 p-4">
+            <Card padded={false}>
               {events.map((event, idx) => (
-                <View
+                <ListItem
                   key={event.id}
-                  style={
-                    idx > 0
-                      ? { borderTopWidth: 1, borderTopColor: colors.border }
-                      : undefined
+                  divider={idx > 0}
+                  title={
+                    event.userId === userId
+                      ? isAr
+                        ? "أنت"
+                        : "You"
+                      : isAr
+                        ? `عضو ${event.userId.slice(0, 8)}`
+                        : `Member ${event.userId.slice(0, 8)}`
                   }
-                  className="flex-row items-center gap-3 py-3.5"
-                >
-                  <View
-                    style={{ backgroundColor: `${colors.primary}16` }}
-                    className="h-10 w-10 items-center justify-center rounded-2xl"
-                  >
-                    <Ionicons
-                      name="checkmark-circle-outline"
-                      size={20}
-                      color={colors.primary}
-                    />
-                  </View>
-                  <View className="flex-1 gap-0.5">
-                    <Text className="text-sm font-bold text-foreground">
-                      {event.userId === userId
-                        ? isAr
-                          ? "أنت"
-                          : "You"
-                        : isAr
-                          ? `عضو ${event.userId.slice(0, 8)}`
-                          : `Member ${event.userId.slice(0, 8)}`}
-                    </Text>
-                    <Text className="text-xs leading-4 text-muted">
-                      {event.summary}
-                    </Text>
-                  </View>
-                  <Pill label={event.createdAt.slice(0, 10)} tone="neutral" />
-                </View>
+                  subtitle={event.summary}
+                  leading={
+                    <View
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: radii.sm + 2,
+                        backgroundColor: colors.primarySoft,
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <Ionicons
+                        name="checkmark-circle-outline"
+                        size={20}
+                        color={colors.primaryText}
+                      />
+                    </View>
+                  }
+                  trailing={
+                    <Badge label={event.createdAt.slice(0, 10)} tone="neutral" />
+                  }
+                />
               ))}
             </Card>
           </View>
@@ -148,6 +145,6 @@ export default function ActivityScreen() {
           />
         )}
       </View>
-    </AppScreen>
+    </Screen>
   );
 }
