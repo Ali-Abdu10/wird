@@ -1,29 +1,122 @@
+import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
-import { useState } from "react";
-import { Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Platform, Text, View } from "react-native";
 
-import { AppScreen } from "@/components/ui/app-screen";
 import {
-  InputField,
+  Avatar,
+  Card,
+  FeedbackBanner,
   PrimaryButton,
+  Screen,
+  ScreenHeader,
   SecondaryButton,
-} from "@/components/ui/wird-ui";
+  TextInputField,
+  TimezonePickerModal,
+} from "@/components/ui";
 import { validateDisplayName, validateUsername } from "@/features/auth/validation";
+import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/lib/auth-provider";
+import { shortInitials } from "@/lib/format";
 import { useLocalization } from "@/lib/localization-provider";
-import { updateProfile } from "@/services/supabase/auth";
+import {
+  removeAvatar,
+  updateProfile,
+  uploadAvatar,
+} from "@/services/supabase/auth";
+import { spacing, typography } from "@/theme";
 
 export default function ProfileEditScreen() {
   const { profile, session, refreshProfile } = useAuth();
-  const { language } = useLocalization();
+  const { language, isRTL } = useLocalization();
   const isAr = language === "ar";
+  const colors = useColors();
+  const textAlign = isRTL ? "right" : "left";
+  const writingDirection = isRTL ? "rtl" : "ltr";
 
   const [displayName, setDisplayName] = useState(profile?.displayName ?? "");
   const [username, setUsername] = useState(profile?.username ?? "");
   const [timezone, setTimezone] = useState(profile?.timezone ?? "UTC");
+  const [showTimezonePicker, setShowTimezonePicker] = useState(false);
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+
+  // Sync form state whenever profile loads or updates remotely.
+  useEffect(() => {
+    if (!profile) return;
+    setDisplayName(profile.displayName);
+    setUsername(profile.username);
+    setTimezone(profile.timezone);
+  }, [profile]);
+
+  const handlePickAvatar = async () => {
+    if (!session?.user || avatarBusy) return;
+    setMessage("");
+    setIsError(false);
+
+    if (Platform.OS !== "web") {
+      const permission =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        setIsError(true);
+        setMessage(
+          isAr
+            ? "يرجى السماح بالوصول إلى الصور لاختيار صورة شخصية."
+            : "Please allow photo library access to choose a profile picture.",
+        );
+        return;
+      }
+    }
+
+    const picked = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+      base64: true,
+    });
+
+    if (picked.canceled || !picked.assets[0]) return;
+    const asset = picked.assets[0];
+
+    setAvatarBusy(true);
+    const result = await uploadAvatar(session.user.id, {
+      uri: asset.uri,
+      mimeType: asset.mimeType,
+      fileName: asset.fileName,
+      base64: asset.base64,
+    });
+    setAvatarBusy(false);
+
+    if (result.error) {
+      setIsError(true);
+      setMessage(result.error);
+      return;
+    }
+
+    await refreshProfile();
+    setMessage(
+      isAr ? "تم تحديث الصورة الشخصية." : "Profile photo updated.",
+    );
+  };
+
+  const handleRemoveAvatar = async () => {
+    if (!session?.user || avatarBusy || !profile?.avatarUrl) return;
+    setAvatarBusy(true);
+    setMessage("");
+    setIsError(false);
+    const result = await removeAvatar(session.user.id);
+    setAvatarBusy(false);
+    if (result.error) {
+      setIsError(true);
+      setMessage(result.error);
+      return;
+    }
+    await refreshProfile();
+    setMessage(isAr ? "تمت إزالة الصورة الشخصية." : "Profile photo removed.");
+  };
 
   const save = async () => {
     setMessage("");
@@ -61,51 +154,106 @@ export default function ProfileEditScreen() {
   };
 
   return (
-    <AppScreen>
-      <View className="gap-6 pt-4">
-        <View className="gap-1.5">
-          <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
-            {isAr ? "بياناتك" : "Your details"}
-          </Text>
-          <Text className="text-3xl font-bold text-foreground">
-            {isAr ? "تعديل الملف الشخصي" : "Edit profile"}
-          </Text>
-          <Text className="text-sm leading-6 text-muted">
-            {isAr
-              ? "يمكنك تعديل بيانات ملفك فقط، بينما يُدار البريد الإلكتروني بأمان."
-              : "Only your profile fields can be changed. Your email is managed by Supabase Auth."}
-          </Text>
-        </View>
+    <Screen keyboardAvoiding>
+      <View style={{ gap: spacing.xxl }}>
+        <ScreenHeader
+          showBack
+          eyebrow={isAr ? "بياناتك" : "Your details"}
+          title={isAr ? "تعديل الملف الشخصي" : "Edit profile"}
+        />
 
-        <View className="gap-4">
-          <InputField
+        <Card style={{ alignItems: "center", gap: spacing.lg }}>
+          <Avatar
+            initials={shortInitials(
+              profile?.id ?? session?.user.id ?? "",
+              displayName || profile?.displayName,
+            )}
+            tone="primary"
+            size={84}
+            imageUrl={profile?.avatarUrl}
+          />
+          <View style={{ width: "100%", flexDirection: "row", gap: spacing.md }}>
+            <View style={{ flex: 1 }}>
+              <SecondaryButton
+                title={
+                  avatarBusy
+                    ? isAr
+                      ? "جارٍ الرفع…"
+                      : "Uploading…"
+                    : isAr
+                      ? "تغيير الصورة"
+                      : "Change photo"
+                }
+                loading={avatarBusy}
+                onPress={() => void handlePickAvatar()}
+              />
+            </View>
+            {profile?.avatarUrl ? (
+              <View style={{ flex: 1 }}>
+                <SecondaryButton
+                  title={isAr ? "إزالة" : "Remove"}
+                  tone="danger"
+                  disabled={avatarBusy}
+                  onPress={() => void handleRemoveAvatar()}
+                />
+              </View>
+            ) : null}
+          </View>
+          <Text
+            style={[
+              typography.caption,
+              { textAlign: "center", color: colors.textSecondary },
+            ]}
+          >
+            {isAr
+              ? "يدعم صور JPG وPNG وWebP بحجم أقصى 2 ميجابايت."
+              : "Supports JPG, PNG, or WebP up to 2 MB."}
+          </Text>
+        </Card>
+
+        <View style={{ gap: spacing.lg }}>
+          <TextInputField
             label={isAr ? "البريد الإلكتروني" : "Email"}
             value={session?.user.email ?? ""}
             editable={false}
           />
-          <InputField
+          <TextInputField
             label={isAr ? "الاسم الظاهر" : "Display name"}
             value={displayName}
             onChangeText={setDisplayName}
             placeholder={isAr ? "اسمك كما يظهر لأصدقائك" : "Your display name"}
           />
-          <InputField
+          <TextInputField
             label={isAr ? "اسم المستخدم" : "Username"}
             value={username}
             onChangeText={setUsername}
             placeholder="yourname"
             autoCapitalize="none"
           />
-          <InputField
-            label={isAr ? "المنطقة الزمنية" : "Timezone"}
-            value={timezone}
-            onChangeText={setTimezone}
-            placeholder="Asia/Riyadh"
-          />
+          <View style={{ gap: spacing.sm }}>
+            <Text
+              style={[
+                typography.label,
+                { color: colors.textPrimary, textAlign, writingDirection },
+              ]}
+            >
+              {isAr ? "المنطقة الزمنية" : "Timezone"}
+            </Text>
+            <SecondaryButton
+              title={timezone}
+              icon="globe-outline"
+              onPress={() => setShowTimezonePicker(true)}
+            />
+          </View>
         </View>
 
         {profile?.createdAt ? (
-          <Text className="text-xs text-muted">
+          <Text
+            style={[
+              typography.caption,
+              { color: colors.textSecondary, textAlign, writingDirection },
+            ]}
+          >
             {isAr
               ? `تاريخ إنشاء الحساب: ${new Date(profile.createdAt).toLocaleDateString()}`
               : `Account created ${new Date(profile.createdAt).toLocaleDateString()}`}
@@ -113,16 +261,10 @@ export default function ProfileEditScreen() {
         ) : null}
 
         {message ? (
-          <Text
-            className={`rounded-2xl p-3.5 text-sm font-bold leading-5 ${
-              isError ? "bg-error/10 text-error" : "bg-success/10 text-success"
-            }`}
-          >
-            {message}
-          </Text>
+          <FeedbackBanner message={message} tone={isError ? "error" : "success"} />
         ) : null}
 
-        <View className="gap-3">
+        <View style={{ gap: spacing.md }}>
           <PrimaryButton
             title={
               loading
@@ -142,6 +284,13 @@ export default function ProfileEditScreen() {
           />
         </View>
       </View>
-    </AppScreen>
+
+      <TimezonePickerModal
+        visible={showTimezonePicker}
+        selectedTimezone={timezone}
+        onSelect={setTimezone}
+        onClose={() => setShowTimezonePicker(false)}
+      />
+    </Screen>
   );
 }

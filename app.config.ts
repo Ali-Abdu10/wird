@@ -1,6 +1,7 @@
 // Load environment variables with proper priority (system > .env)
 import "./scripts/load-env.js";
 import type { ExpoConfig } from "expo/config";
+import palette from "./theme/palette.json";
 
 // Placeholder bundle ID for development. Replace with your registered production
 // reverse-DNS identifier (e.g. via EXPO_PUBLIC_APP_BUNDLE_ID) before store release.
@@ -72,7 +73,7 @@ const config: ExpoConfig = {
   },
   android: {
     adaptiveIcon: {
-      backgroundColor: "#0C4C44",
+      backgroundColor: palette.light.primary,
       foregroundImage: "./assets/images/android-icon-foreground.png",
       backgroundImage: "./assets/images/android-icon-background.png",
       monochromeImage: "./assets/images/android-icon-monochrome.png",
@@ -103,6 +104,12 @@ const config: ExpoConfig = {
     "expo-asset",
     "expo-router",
     [
+      "expo-image-picker",
+      {
+        photosPermission: "Allow WIRD to access your photos so you can set a profile picture.",
+      },
+    ],
+    [
       "expo-audio",
       {
         microphonePermission: "Allow $(PRODUCT_NAME) to access your microphone.",
@@ -121,9 +128,9 @@ const config: ExpoConfig = {
         image: "./assets/images/splash-icon.png",
         imageWidth: 200,
         resizeMode: "contain",
-        backgroundColor: "#F8F8F4",
+        backgroundColor: palette.light.background,
         dark: {
-          backgroundColor: "#0C1412",
+          backgroundColor: palette.dark.background,
         },
       },
     ],

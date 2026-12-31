@@ -3,12 +3,15 @@ import { Pressable, Text, View } from "react-native";
 import { useColors } from "@/hooks/use-colors";
 import { useLocalization } from "@/lib/localization-provider";
 import { useThemeContext, type ThemePreference } from "@/lib/theme-provider";
+import { radii, spacing, typography } from "@/theme";
 
 export function PreferenceControls() {
-  const { language, setLanguage } = useLocalization();
+  const { language, isRTL, setLanguage } = useLocalization();
   const { themePreference, setThemePreference } = useThemeContext();
   const colors = useColors();
   const isAr = language === "ar";
+  const textAlign = isRTL ? "right" : "left";
+  const writingDirection = isRTL ? "rtl" : "ltr";
 
   const themeOptions: { value: ThemePreference; label: string }[] = [
     { value: "system", label: isAr ? "النظام" : "System" },
@@ -17,14 +20,26 @@ export function PreferenceControls() {
   ];
 
   return (
-    <View className="gap-5">
-      <View className="gap-2.5">
-        <Text className="text-sm font-bold text-foreground">
+    <View style={{ gap: spacing.xl }}>
+      <View style={{ gap: spacing.sm + 2 }}>
+        <Text
+          style={[
+            typography.label,
+            { color: colors.textPrimary, textAlign, writingDirection },
+          ]}
+        >
           {isAr ? "اللغة" : "Language"}
         </Text>
         <View
-          style={{ backgroundColor: colors.surfaceMuted }}
-          className="flex-row gap-1.5 rounded-2xl p-1.5"
+          style={{
+            flexDirection: "row",
+            gap: spacing.xs + 2,
+            borderRadius: radii.control,
+            padding: spacing.xs + 2,
+            backgroundColor: colors.surfaceSecondary,
+            borderWidth: 1,
+            borderColor: colors.border,
+          }}
         >
           <SegmentButton
             label="English"
@@ -39,13 +54,25 @@ export function PreferenceControls() {
         </View>
       </View>
 
-      <View className="gap-2.5">
-        <Text className="text-sm font-bold text-foreground">
+      <View style={{ gap: spacing.sm + 2 }}>
+        <Text
+          style={[
+            typography.label,
+            { color: colors.textPrimary, textAlign, writingDirection },
+          ]}
+        >
           {isAr ? "المظهر" : "Appearance"}
         </Text>
         <View
-          style={{ backgroundColor: colors.surfaceMuted }}
-          className="flex-row gap-1.5 rounded-2xl p-1.5"
+          style={{
+            flexDirection: "row",
+            gap: spacing.xs + 2,
+            borderRadius: radii.control,
+            padding: spacing.xs + 2,
+            backgroundColor: colors.surfaceSecondary,
+            borderWidth: 1,
+            borderColor: colors.border,
+          }}
         >
           {themeOptions.map((option) => (
             <SegmentButton
@@ -77,25 +104,25 @@ function SegmentButton({
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       onPress={onPress}
-      style={({ pressed }) => [
-        {
-          flex: 1,
-          minHeight: 40,
-          borderRadius: 12,
-          alignItems: "center",
-          justifyContent: "center",
-          paddingHorizontal: 10,
-          backgroundColor: active ? colors.primary : "transparent",
-          opacity: pressed ? 0.8 : 1,
-        },
-      ]}
+      style={({ pressed }) => ({
+        flex: 1,
+        minHeight: 42,
+        borderRadius: radii.sm,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: spacing.sm + 2,
+        backgroundColor: active ? colors.primary : "transparent",
+        opacity: pressed ? 0.82 : 1,
+      })}
     >
       <Text
-        style={{
-          color: active ? colors.background : colors.foreground,
-          fontSize: 13,
-          fontWeight: "700",
-        }}
+        style={[
+          typography.label,
+          {
+            fontSize: 13,
+            color: active ? colors.onPrimary : colors.textPrimary,
+          },
+        ]}
       >
         {label}
       </Text>

@@ -1,68 +1,162 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Link, router } from "expo-router";
-import { useState } from "react";
-import { Image, Text, View } from "react-native";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
+import { Image, Pressable, Text, View } from "react-native";
 
-import { AppScreen } from "@/components/ui/app-screen";
 import {
   Avatar,
+  Badge,
   Card,
+  Divider,
+  EmptyState,
+  FeedbackBanner,
   IconButton,
-  Pill,
+  ListItem,
+  PrimaryButton,
   ProgressBar,
+  Screen,
   SectionHeader,
-} from "@/components/ui/wird-ui";
-import { mockFriends, mockGroups } from "@/features/mock-data";
+  Skeleton,
+} from "@/components/ui";
 import { useColors } from "@/hooks/use-colors";
+import { useAuth } from "@/lib/auth-provider";
+import {
+  formatServerDate,
+  formatWirdPlanLabel,
+  shortInitials,
+  weekdayLabel,
+} from "@/lib/format";
 import { useLocalization } from "@/lib/localization-provider";
+import { getMyDashboard, recordWirdCompletion } from "@/services/supabase/wird";
+import { radii, sizing, spacing, typography } from "@/theme";
+import type { DashboardSummary } from "@/types/domain";
 
 const logoIcon = require("@/assets/images/wird-logo-mark.png");
 
-const weekDays = [
-  { labelAr: "ح", labelEn: "S", done: true },
-  { labelAr: "ن", labelEn: "M", done: true },
-  { labelAr: "ث", labelEn: "T", done: true },
-  { labelAr: "ر", labelEn: "W", done: true },
-  { labelAr: "خ", labelEn: "T", done: true },
-  { labelAr: "ج", labelEn: "F", done: false },
-  { labelAr: "س", labelEn: "S", done: true },
-];
-
 export default function HomeScreen() {
-  const [completed, setCompleted] = useState(false);
+  const { profile, session } = useAuth();
   const colors = useColors();
-  const { language } = useLocalization();
+  const { language, isRTL } = useLocalization();
   const isAr = language === "ar";
+  const userId = session?.user?.id ?? "";
+  const textAlign = isRTL ? "right" : "left";
+  const writingDirection = isRTL ? "rtl" : "ltr";
+
+  const [dashboard, setDashboard] = useState<DashboardSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    const result = await getMyDashboard();
+    if (result.error || !result.data) {
+      setError(
+        result.error ??
+          (isAr ? "تعذّر تحميل بياناتك." : "Could not load your dashboard."),
+      );
+      setLoading(false);
+      return;
+    }
+    setDashboard(result.data);
+    setLoading(false);
+  }, [isAr]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+
+  // Pick the primary group: first group with an active plan not yet completed today,
+  // otherwise first group with an active plan, otherwise first group overall.
+  const primaryGroup = useMemo(
+    () => dashboard?.groups[0] ?? null,
+    [dashboard],
+  );
+
+  const handleCompletePrimary = async () => {
+    if (!primaryGroup || submitting || primaryGroup.myCompletedToday || !primaryGroup.activePlan) {
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    setFeedback(null);
+    const result = await recordWirdCompletion(primaryGroup.id);
+    setSubmitting(false);
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    setFeedback(
+      isAr
+        ? `تم تسجيل وِردك اليوم في «${primaryGroup.name}».`
+        : `Recorded today's wird for "${primaryGroup.name}".`,
+    );
+    await load();
+  };
+
+  const displayName = profile?.displayName ?? (isAr ? "صديق وِرد" : "Reader");
+  const dateLabel = dashboard?.serverToday
+    ? formatServerDate(dashboard.serverToday, language)
+    : "";
+  const stats = dashboard?.stats;
+  const weekDays = stats?.weekDays ?? [];
+
+  const memberCompletionPct = primaryGroup
+    ? primaryGroup.memberCount > 0
+      ? Math.round((primaryGroup.completedTodayCount / primaryGroup.memberCount) * 100)
+      : 0
+    : 0;
 
   return (
-    <AppScreen>
-      <View className="gap-7">
-        {/* Greeting Header */}
-        <View className="flex-row items-center justify-between">
-          <View className="flex-row items-center gap-3">
+    <Screen>
+      <View style={{ gap: spacing.section }}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: spacing.md,
+          }}
+        >
+          <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.md }}>
             <View
               style={{
-                shadowColor: colors.primary,
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.16,
-                shadowRadius: 8,
-                elevation: 3,
+                width: 44,
+                height: 44,
+                borderRadius: radii.control,
+                backgroundColor: colors.surface,
+                borderWidth: 1,
+                borderColor: colors.border,
+                alignItems: "center",
+                justifyContent: "center",
               }}
-              className="h-12 w-12 items-center justify-center"
             >
               <Image
                 source={logoIcon}
-                className="h-full w-full"
+                style={{ width: 32, height: 32 }}
                 resizeMode="contain"
                 accessibilityLabel="WIRD"
               />
             </View>
-            <View className="gap-0.5">
-              <Text className="text-sm text-muted">
-                {isAr ? "صباح الخير،" : "Good morning,"}
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text
+                style={[
+                  typography.caption,
+                  { color: colors.textSecondary, textAlign, writingDirection },
+                ]}
+              >
+                {isAr ? "السلام عليكم،" : "Welcome back,"}
               </Text>
-              <Text className="text-xl font-bold text-foreground">
-                {isAr ? "سعدية" : "Sadiya"}
+              <Text
+                style={[
+                  typography.sectionTitle,
+                  { color: colors.textPrimary, textAlign, writingDirection },
+                ]}
+              >
+                {displayName}
               </Text>
             </View>
           </View>
@@ -73,219 +167,402 @@ export default function HomeScreen() {
           />
         </View>
 
-        {/* Daily Reflection Headline */}
-        <View className="gap-1.5">
-          <Text className="text-sm font-bold text-primary">
-            {isAr ? "الأحد، 20 ديسمبر" : "Sunday, December 20"}
-          </Text>
-          <Text className="text-3xl font-bold leading-tight text-foreground">
+        <View style={{ gap: spacing.xs + 2 }}>
+          {dateLabel ? (
+            <Text
+              style={[
+                typography.label,
+                { color: colors.primaryText, textAlign, writingDirection },
+              ]}
+            >
+              {dateLabel}
+            </Text>
+          ) : null}
+          <Text
+            style={[
+              typography.display,
+              { color: colors.textPrimary, textAlign, writingDirection },
+            ]}
+          >
             {isAr
               ? "قراءة يسيرة،\nوثبات يدوم."
               : "A little reading,\na lot of steadiness."}
           </Text>
         </View>
 
-        {/* Hero Card: Today's Wird */}
-        <Card variant="hero" className="gap-5">
-          <View className="flex-row items-start justify-between gap-3">
-            <View className="flex-1 gap-1">
-              <Text className="text-xs font-bold uppercase tracking-[1.5px] text-primary">
-                {isAr ? "وِرد اليوم" : "TODAY'S WIRD"}
-              </Text>
-              <Text className="text-2xl font-bold text-foreground">
-                {isAr ? "نصف جزء" : "Half Juz"}
-              </Text>
-              <Text className="text-sm text-muted">
-                {isAr
-                  ? "وِرد العائلة · 8 أعضاء"
-                  : "Family Wird · 8 members"}
-              </Text>
-            </View>
-            <Pill
-              label={
-                completed
-                  ? isAr
-                    ? "مكتمل"
-                    : "Completed"
-                  : isAr
-                    ? "قيد القراءة"
-                    : "In progress"
-              }
-              tone={completed ? "success" : "accent"}
-            />
-          </View>
+        {feedback ? <FeedbackBanner message={feedback} tone="success" /> : null}
 
-          <View className="gap-2">
-            <View className="flex-row justify-between">
-              <Text className="text-sm font-bold text-foreground">
-                {completed
-                  ? isAr
-                    ? "اكتمل 100%"
-                    : "100% complete"
-                  : isAr
-                    ? "4 من 10 صفحات"
-                    : "4 of 10 pages"}
-              </Text>
-              <Text className="text-sm font-semibold text-muted">
-                {completed
-                  ? isAr
-                    ? "أحسنت اليوم"
-                    : "Done for today"
-                  : "40%"}
-              </Text>
-            </View>
-            <ProgressBar
-              value={completed ? 100 : 40}
-              color={completed ? colors.success : colors.primary}
-              height={10}
-            />
-          </View>
-
-          <View className="flex-row items-center gap-3">
-            <Link
-              href="/quran"
-              className="flex-1 rounded-2xl bg-primary px-4 py-3.5 text-center text-[15px] font-bold text-background"
-            >
-              {isAr ? "اقرأ وِرد اليوم" : "Read today's wird"}
-            </Link>
-            <IconButton
-              icon={completed ? "checkmark-circle" : "checkmark-circle-outline"}
-              filled={completed}
-              accessibilityLabel={
-                isAr ? "تبديل حالة الإتمام" : "Toggle completion"
-              }
-              onPress={() => setCompleted((value) => !value)}
-            />
-          </View>
-        </Card>
-
-        {/* Personal Streak Card */}
-        <Card variant="elevated" className="gap-4">
-          <View className="flex-row items-center justify-between gap-3">
-            <View className="flex-row items-center gap-3">
-              <View
-                style={{ backgroundColor: `${colors.accent}20` }}
-                className="h-12 w-12 items-center justify-center rounded-2xl"
-              >
-                <Ionicons name="flame" size={24} color={colors.accent} />
-              </View>
-              <View>
-                <Text className="text-sm text-muted">
-                  {isAr ? "سلسلة الالتزام" : "Personal streak"}
-                </Text>
-                <Text className="text-2xl font-bold text-foreground">
-                  {isAr ? "12 يوماً" : "12 days"}
-                </Text>
-              </View>
-            </View>
-            <Pill
-              label={isAr ? "الأفضل 28 يوماً" : "Best 28 days"}
-              tone="accent"
-            />
-          </View>
-
-          <View className="flex-row gap-2">
-            {weekDays.map((day, i) => (
-              <View key={i} className="flex-1 items-center gap-1.5">
-                <View
-                  style={{
-                    backgroundColor: day.done
-                      ? colors.primary
-                      : colors.surfaceMuted,
-                  }}
-                  className="h-2.5 w-full rounded-full"
-                />
-                <Text className="text-[11px] font-semibold text-muted">
-                  {isAr ? day.labelAr : day.labelEn}
-                </Text>
-              </View>
-            ))}
-          </View>
-
-          <Text className="text-xs leading-5 text-muted">
-            {isAr
-              ? "وتيرتك تخصك وحدك؛ حافظ عليها برفق واستمرارية."
-              : "Your rhythm is yours. Keep it gentle and steady."}
-          </Text>
-        </Card>
-
-        {/* Groups Section */}
-        <View>
-          <SectionHeader
-            title={isAr ? "مجموعاتك" : "Your groups"}
-            action={isAr ? "عرض الكل" : "See all"}
-            href="/(tabs)/groups"
+        {error ? (
+          <FeedbackBanner
+            message={error}
+            tone="error"
+            actionLabel={isAr ? "إعادة المحاولة" : "Retry"}
+            onAction={() => void load()}
           />
-          {mockGroups.slice(0, 2).map((group) => (
-            <Link
-              href={`/group/${group.id}` as never}
-              key={group.id}
-              className="mb-3 rounded-2xl border border-border bg-surface p-4"
-            >
-              <View className="flex-row items-center gap-3">
-                <Avatar initials={group.initials} color={group.color} size={42} />
-                <View className="flex-1">
-                  <Text className="font-bold text-foreground">{group.name}</Text>
-                  <Text className="text-xs text-muted">
+        ) : null}
+
+        {loading ? (
+          <View style={{ gap: spacing.xl }}>
+            <Skeleton height={180} borderRadius={sizing.cardRadius} />
+            <Skeleton height={135} borderRadius={sizing.cardRadius} />
+            <Skeleton height={100} borderRadius={sizing.cardRadius} />
+          </View>
+        ) : (
+          <>
+            {primaryGroup ? (
+              <Card variant="elevated" style={{ gap: spacing.xl }}>
+                <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: spacing.md }}>
+                  <View style={{ flex: 1, gap: spacing.xs }}>
+                    <Text
+                      style={[
+                        typography.eyebrow,
+                        {
+                          color: colors.primaryText,
+                          textAlign,
+                          writingDirection,
+                          letterSpacing: isRTL ? 0 : 1.5,
+                          textTransform: isRTL ? "none" : "uppercase",
+                        },
+                      ]}
+                    >
+                      {isAr ? "وِرد اليوم" : "TODAY'S WIRD"}
+                    </Text>
+                    <Text
+                      style={[
+                        typography.screenTitle,
+                        { color: colors.textPrimary, textAlign, writingDirection },
+                      ]}
+                    >
+                      {primaryGroup.activePlan
+                        ? formatWirdPlanLabel(primaryGroup.activePlan, isAr)
+                        : isAr
+                          ? "لا توجد خطة نشطة"
+                          : "No active plan yet"}
+                    </Text>
+                    <Text
+                      style={[
+                        typography.caption,
+                        { color: colors.textSecondary, textAlign, writingDirection },
+                      ]}
+                    >
+                      {isAr
+                        ? `${primaryGroup.name} · ${primaryGroup.memberCount} أعضاء`
+                        : `${primaryGroup.name} · ${primaryGroup.memberCount} ${
+                            primaryGroup.memberCount === 1 ? "member" : "members"
+                          }`}
+                    </Text>
+                  </View>
+                  <Badge
+                    label={
+                      !primaryGroup.activePlan
+                        ? isAr
+                          ? "بانتظار الخطة"
+                          : "Awaiting plan"
+                        : primaryGroup.myCompletedToday
+                          ? isAr
+                            ? "مكتمل"
+                            : "Completed"
+                          : isAr
+                            ? "قيد القراءة"
+                            : "In progress"
+                    }
+                    tone={
+                      primaryGroup.myCompletedToday
+                        ? "success"
+                        : primaryGroup.activePlan
+                          ? "warning"
+                          : "neutral"
+                    }
+                    dot={Boolean(primaryGroup.activePlan && !primaryGroup.myCompletedToday)}
+                  />
+                </View>
+
+                {primaryGroup.activePlan ? (
+                  <View style={{ gap: spacing.sm }}>
+                    <View style={{ flexDirection: "row", justifyContent: "space-between", gap: spacing.sm }}>
+                      <Text style={[typography.label, { color: colors.textPrimary }]}>
+                        {isAr
+                          ? `${primaryGroup.completedTodayCount} من ${primaryGroup.memberCount} أتمّوا اليوم`
+                          : `${primaryGroup.completedTodayCount} of ${primaryGroup.memberCount} completed today`}
+                      </Text>
+                      <Text style={[typography.label, { color: colors.textSecondary }]}>
+                        {memberCompletionPct}%
+                      </Text>
+                    </View>
+                    <ProgressBar
+                      value={memberCompletionPct}
+                      tone={primaryGroup.myCompletedToday ? "success" : "primary"}
+                      height={10}
+                    />
+                  </View>
+                ) : (
+                  <Text
+                    style={[
+                      typography.caption,
+                      { color: colors.textSecondary, textAlign, writingDirection },
+                    ]}
+                  >
                     {isAr
-                      ? `${group.completed}/${group.members} أتمّوا اليوم`
-                      : `${group.completed}/${group.members} completed today`}
+                      ? "حدّد خطة ورد نشطة من شاشة المجموعة لتفعيل تسجيل الإتمام اليومي."
+                      : "Set an active wird plan inside the group screen to enable daily completion tracking."}
                   </Text>
-                </View>
-                <View className="items-end">
-                  <Text className="text-base font-bold text-primary">
-                    {group.streak}
-                  </Text>
-                  <Text className="text-[10px] text-muted">
-                    {isAr ? "أيام متتالية" : "day streak"}
-                  </Text>
-                </View>
-              </View>
-              <View className="mt-3">
-                <ProgressBar value={(group.completed / group.members) * 100} />
-              </View>
-            </Link>
-          ))}
-        </View>
+                )}
 
-        {/* Friends Activity Section */}
-        <View>
-          <SectionHeader
-            title={isAr ? "من أصدقائك" : "From your friends"}
-            action={isAr ? "عرض الكل" : "See all"}
-            href="/(tabs)/friends"
-          />
-          <Card className="gap-4 p-4">
-            {mockFriends.slice(0, 2).map((friend, index) => (
-              <View
-                key={friend.id}
-                style={
-                  index > 0
-                    ? {
-                        borderTopWidth: 1,
-                        borderTopColor: colors.border,
-                        paddingTop: 12,
+                <View style={{ gap: spacing.md }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+                    <View style={{ flex: 1 }}>
+                      <PrimaryButton
+                        title={isAr ? "افتح المصحف" : "Open Quran"}
+                        icon="book-outline"
+                        onPress={() => router.push("/quran" as never)}
+                      />
+                    </View>
+                    {primaryGroup.activePlan ? (
+                      <IconButton
+                        icon={
+                          primaryGroup.myCompletedToday
+                            ? "checkmark-circle"
+                            : "checkmark-circle-outline"
+                        }
+                        variant={primaryGroup.myCompletedToday ? "filled" : "surface"}
+                        disabled={primaryGroup.myCompletedToday || submitting}
+                        accessibilityLabel={
+                          primaryGroup.myCompletedToday
+                            ? isAr
+                              ? "تم إتمام ورد اليوم"
+                              : "Completed today"
+                            : isAr
+                              ? "أتممت وردي اليوم"
+                              : "I completed my wird"
+                        }
+                        onPress={() => void handleCompletePrimary()}
+                      />
+                    ) : (
+                      <IconButton
+                        icon="settings-outline"
+                        accessibilityLabel={isAr ? "إدارة المجموعة" : "Open group"}
+                        onPress={() =>
+                          router.push(`/group/${primaryGroup.id}` as never)
+                        }
+                      />
+                    )}
+                  </View>
+
+                  {primaryGroup.activePlan && !primaryGroup.myCompletedToday ? (
+                    <PrimaryButton
+                      title={
+                        submitting
+                          ? isAr
+                            ? "جارٍ التسجيل…"
+                            : "Recording…"
+                          : isAr
+                            ? "أتممت وِردي اليوم"
+                            : "I completed my wird"
                       }
-                    : undefined
-                }
-                className="flex-row items-center gap-3"
-              >
-                <Avatar
-                  initials={friend.initials}
-                  color={friend.color}
-                  size={40}
-                  online={friend.online}
-                />
-                <View className="flex-1">
-                  <Text className="font-bold text-foreground">{friend.name}</Text>
-                  <Text className="text-xs text-muted">{friend.activity}</Text>
+                      icon="checkmark-circle-outline"
+                      loading={submitting}
+                      onPress={() => void handleCompletePrimary()}
+                    />
+                  ) : null}
                 </View>
-                <Pill label={`${friend.streak}d`} tone="primary" />
+              </Card>
+            ) : (
+              <EmptyState
+                icon="book-outline"
+                title={isAr ? "ابدأ أول ورد جماعي" : "Start your first shared wird"}
+                description={
+                  isAr
+                    ? "أنشئ مجموعة خاصة أو اقبل دعوة من صديق لتتابع وردك اليومي هنا."
+                    : "Create a private group or accept a friend's invite to track your daily wird here."
+                }
+                actionLabel={isAr ? "الانتقال إلى المجموعات" : "Go to groups"}
+                onAction={() => router.push("/(tabs)/groups" as never)}
+              />
+            )}
+
+            <Card style={{ gap: spacing.lg }}>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+                  <View
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: radii.control,
+                      backgroundColor: colors.warningSoft,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <Ionicons name="flame" size={22} color={colors.brass} />
+                  </View>
+                  <View>
+                    <Text style={[typography.caption, { color: colors.textSecondary, textAlign, writingDirection }]}>
+                      {isAr ? "سلسلة الالتزام" : "Personal streak"}
+                    </Text>
+                    <Text style={[typography.screenTitle, { color: colors.textPrimary, textAlign, writingDirection }]}>
+                      {isAr
+                        ? `${stats?.currentStreak ?? 0} يوم`
+                        : `${stats?.currentStreak ?? 0} ${
+                            (stats?.currentStreak ?? 0) === 1 ? "day" : "days"
+                          }`}
+                    </Text>
+                  </View>
+                </View>
+                <Badge
+                  label={
+                    isAr
+                      ? `الأفضل ${stats?.longestStreak ?? 0} يوم`
+                      : `Best ${stats?.longestStreak ?? 0}d`
+                  }
+                  tone="warning"
+                />
               </View>
-            ))}
-          </Card>
-        </View>
+
+              {weekDays.length > 0 ? (
+                <View style={{ flexDirection: "row", gap: spacing.sm }}>
+                  {weekDays.map((day) => (
+                    <View key={day.date} style={{ flex: 1, alignItems: "center", gap: 6 }}>
+                      <View
+                        style={{
+                          height: 10,
+                          width: "100%",
+                          borderRadius: radii.pill,
+                          backgroundColor: day.done ? colors.primary : colors.sage,
+                        }}
+                      />
+                      <Text style={[typography.tabLabel, { color: colors.textSecondary }]}>
+                        {weekdayLabel(day.date, language)}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+
+              <Text style={[typography.caption, { color: colors.textSecondary, textAlign, writingDirection }]}>
+                {isAr
+                  ? "وتيرتك تخصك وحدك؛ تُحتسب سلسلتك على الخادم وفق منطقتك الزمنية."
+                  : "Your rhythm is yours. Streaks are verified on the server in your timezone."}
+              </Text>
+            </Card>
+
+            <View>
+              <SectionHeader
+                title={isAr ? "مجموعاتك" : "Your groups"}
+                actionLabel={isAr ? "عرض الكل" : "See all"}
+                href="/(tabs)/groups"
+              />
+              {(dashboard?.groups.length ?? 0) > 0 ? (
+                <View style={{ gap: spacing.md }}>
+                  {dashboard!.groups.slice(0, 3).map((group) => {
+                    const pct =
+                      group.memberCount > 0
+                        ? (group.completedTodayCount / group.memberCount) * 100
+                        : 0;
+                    return (
+                      <Pressable
+                        key={group.id}
+                        accessibilityRole="button"
+                        onPress={() => router.push(`/group/${group.id}` as never)}
+                        style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
+                      >
+                        <Card style={{ gap: spacing.md }}>
+                          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+                            <Avatar
+                              initials={shortInitials(group.id, group.name)}
+                              tone="primary"
+                              size={42}
+                            />
+                            <View style={{ flex: 1, gap: 2 }}>
+                              <Text style={[typography.bodyStrong, { color: colors.textPrimary, textAlign, writingDirection }]}>
+                                {group.name}
+                              </Text>
+                              <Text style={[typography.caption, { color: colors.textSecondary, textAlign, writingDirection }]}>
+                                {isAr
+                                  ? `${group.completedTodayCount}/${group.memberCount} أتمّوا اليوم`
+                                  : `${group.completedTodayCount}/${group.memberCount} completed today`}
+                              </Text>
+                            </View>
+                            <View style={{ alignItems: isRTL ? "flex-start" : "flex-end" }}>
+                              <Text style={[typography.cardTitle, { color: colors.primaryText }]}>
+                                {group.myCurrentStreak}
+                              </Text>
+                              <Text style={[typography.tabLabel, { color: colors.textSecondary }]}>
+                                {isAr ? "أيام متتالية" : "day streak"}
+                              </Text>
+                            </View>
+                          </View>
+                          <ProgressBar value={pct} />
+                        </Card>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : (
+                <Card>
+                  <Text style={[typography.body, { color: colors.textSecondary, textAlign, writingDirection }]}>
+                    {isAr
+                      ? "لم تنضم إلى أي مجموعة بعد."
+                      : "You have not joined any groups yet."}
+                  </Text>
+                </Card>
+              )}
+            </View>
+
+            <View>
+              <SectionHeader
+                title={isAr ? "أحدث الأنشطة" : "Recent activity"}
+                actionLabel={isAr ? "عرض الكل" : "See all"}
+                href="/(tabs)/activity"
+              />
+              {(dashboard?.recentActivity.length ?? 0) > 0 ? (
+                <Card padded={false}>
+                  {dashboard!.recentActivity.slice(0, 4).map((item, index) => (
+                    <View key={item.id}>
+                      {index > 0 ? <Divider /> : null}
+                      <ListItem
+                        title={
+                          item.userId === userId
+                            ? isAr
+                              ? "أنت"
+                              : "You"
+                            : item.displayName
+                        }
+                        subtitle={
+                          item.groupName
+                            ? `${item.groupName} · ${item.createdAt.slice(0, 10)}`
+                            : item.createdAt.slice(0, 10)
+                        }
+                        leading={
+                          <Avatar
+                            initials={shortInitials(item.userId, item.displayName)}
+                            tone={item.userId === userId ? "primary" : "sage"}
+                            size={40}
+                            imageUrl={item.avatarUrl}
+                          />
+                        }
+                        trailing={
+                          <Badge
+                            label={isAr ? "أتمّ وِرده" : "Completed"}
+                            tone="success"
+                          />
+                        }
+                      />
+                    </View>
+                  ))}
+                </Card>
+              ) : (
+                <Card>
+                  <Text style={[typography.body, { color: colors.textSecondary, textAlign, writingDirection }]}>
+                    {isAr
+                      ? "لا يوجد نشاط في مجموعاتك بعد. ابدأ بإتمام وِرد اليوم!"
+                      : "No activity in your groups yet. Complete today's wird to get started."}
+                  </Text>
+                </Card>
+              )}
+            </View>
+          </>
+        )}
       </View>
-    </AppScreen>
+    </Screen>
   );
 }

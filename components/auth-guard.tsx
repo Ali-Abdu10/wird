@@ -1,10 +1,9 @@
 import { Redirect, usePathname } from "expo-router";
 import { useEffect } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
 
-import { AppScreen } from "@/components/ui/app-screen";
-import { useColors } from "@/hooks/use-colors";
+import { LoadingView, Screen } from "@/components/ui";
 import { useAuth } from "@/lib/auth-provider";
+import { useLocalization } from "@/lib/localization-provider";
 
 /**
  * Guards protected routes against unauthenticated access while preserving
@@ -12,7 +11,7 @@ import { useAuth } from "@/lib/auth-provider";
  */
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const { status, setIntendedRoute } = useAuth();
-  const colors = useColors();
+  const { language } = useLocalization();
   const pathname = usePathname();
 
   useEffect(() => {
@@ -28,12 +27,13 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
   if (status === "loading") {
     return (
-      <AppScreen scroll={false}>
-        <View className="flex-1 items-center justify-center gap-4">
-          <ActivityIndicator color={colors.primary} />
-          <Text className="text-sm text-muted">Restoring your session…</Text>
-        </View>
-      </AppScreen>
+      <Screen scroll={false}>
+        <LoadingView
+          label={
+            language === "ar" ? "جارٍ استعادة جلستك…" : "Restoring your session…"
+          }
+        />
+      </Screen>
     );
   }
 

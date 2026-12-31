@@ -92,6 +92,7 @@ const seen = new Set();
 for (let index = 0; index < sourceSurahs.length; index += 1) {
   const source = sourceSurahs[index];
   const bundled = data.surahs[index];
+<<<<<<< HEAD
 
   assert.equal(
     source.number,
@@ -117,10 +118,17 @@ for (let index = 0; index < sourceSurahs.length; index += 1) {
     `Ayah count mismatch in surah ${source.number}`
   );
 
+=======
+  assert.equal(source.number, index + 1, `Source surah order invalid at ${index + 1}`);
+  assert.equal(bundled.number, source.number, `JSON surah number mismatch at ${index + 1}`);
+  assert.equal(bundled.name, source.name, `JSON surah name mismatch at ${index + 1}`);
+  assert.equal(bundled.ayahs.length, source.ayahs.length, `Ayah count mismatch in surah ${source.number}`);
+>>>>>>> 8b5adc2ccf416d823a0a769cc8bcb1aa488c8c8c
   for (let ayahIndex = 0; ayahIndex < source.ayahs.length; ayahIndex += 1) {
     const original = source.ayahs[ayahIndex];
     const copy = bundled.ayahs[ayahIndex];
     const id = `${source.number}:${original.number}`;
+<<<<<<< HEAD
 
     assert.equal(
       original.number,
@@ -139,12 +147,24 @@ for (let index = 0; index < sourceSurahs.length; index += 1) {
     assert.ok(copy.text.length > 0, `Empty ayah at ${id}`);
     assert.ok(!seen.has(id), `Duplicate ayah ID ${id}`);
 
+=======
+    assert.equal(original.number, ayahIndex + 1, `Source ayah sequence invalid at ${id}`);
+    assert.equal(copy.number, original.number, `JSON ayah number mismatch at ${id}`);
+    assert.equal(copy.text, original.text, `Quran text changed during conversion at ${id}`);
+    assert.equal(copy.bismillah, original.bismillah, `Bismillah metadata changed at ${id}`);
+    assert.ok(copy.text.length > 0, `Empty ayah at ${id}`);
+    assert.ok(!seen.has(id), `Duplicate ayah ID ${id}`);
+>>>>>>> 8b5adc2ccf416d823a0a769cc8bcb1aa488c8c8c
     seen.add(id);
   }
 }
 
 assert.equal(seen.size, 6236, "Expected 6236 unique (surah, ayah) identifiers");
+<<<<<<< HEAD
 
 console.log(
   `Quran dataset valid: 114 surahs, 6236 ayahs. SHA-256 ${sha256}`
 );
+=======
+console.log(`Quran dataset valid: 114 surahs, 6236 ayahs. SHA-256 ${sha256}`);
+>>>>>>> 8b5adc2ccf416d823a0a769cc8bcb1aa488c8c8c

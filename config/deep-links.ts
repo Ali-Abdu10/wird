@@ -3,12 +3,20 @@ export const AUTH_CALLBACK_PATH = "auth/callback";
 export const AUTH_CALLBACK_URL = `${APP_SCHEME}://${AUTH_CALLBACK_PATH}`;
 export const PASSWORD_RECOVERY_URL = `${AUTH_CALLBACK_URL}?type=recovery`;
 
+/**
+ * Deployed web app. Web OAuth always returns here (never localhost), so this URL
+ * must be listed in Supabase Auth > URL Configuration > Redirect URLs.
+ */
+export const WEB_APP_URL = "https://wird-web-preview.vercel.app";
+export const WEB_OAUTH_REDIRECT_URL = `${WEB_APP_URL}/${AUTH_CALLBACK_PATH}`;
+
 export type AuthCallbackParams = {
   type?: string;
   code?: string;
   accessToken?: string;
   refreshToken?: string;
   error?: string;
+  errorCode?: string;
   errorDescription?: string;
 };
 
@@ -23,6 +31,7 @@ export function parseAuthCallbackParams(
     access_token?: string;
     refresh_token?: string;
     error?: string;
+    error_code?: string;
     error_description?: string;
   },
   rawUrl?: string | null,
@@ -53,6 +62,16 @@ export function parseAuthCallbackParams(
     accessToken: pick(searchParams.access_token, "access_token"),
     refreshToken: pick(searchParams.refresh_token, "refresh_token"),
     error: pick(searchParams.error, "error"),
+    errorCode: pick(searchParams.error_code, "error_code"),
     errorDescription: pick(searchParams.error_description, "error_description"),
   };
+}
+
+/** True when the user backed out at the provider, as opposed to an expired email link. */
+export function isOAuthCancellation(params: AuthCallbackParams): boolean {
+  return (
+    params.error === "access_denied" &&
+    params.errorCode !== "otp_expired" &&
+    !/expired|invalid/i.test(params.errorDescription ?? "")
+  );
 }

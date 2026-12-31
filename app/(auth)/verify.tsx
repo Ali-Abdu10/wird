@@ -3,64 +3,145 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { AppScreen } from "@/components/ui/app-screen";
-import { PrimaryButton, SecondaryButton } from "@/components/ui/wird-ui";
+import {
+  FeedbackBanner,
+  PrimaryButton,
+  Screen,
+  SecondaryButton,
+  TextInputField,
+} from "@/components/ui";
+import { validateEmail } from "@/features/auth/validation";
 import { useColors } from "@/hooks/use-colors";
 import { useLocalization } from "@/lib/localization-provider";
 import { resendVerification } from "@/services/supabase/auth";
+import { radii, spacing, typography } from "@/theme";
 
 export default function VerifyScreen() {
-  const { email = "your email" } = useLocalSearchParams<{ email?: string }>();
-  const { language } = useLocalization();
+  const params = useLocalSearchParams<{ email?: string }>();
+  const initialEmail =
+    typeof params.email === "string" ? params.email.trim() : "";
+  const { language, isRTL } = useLocalization();
   const isAr = language === "ar";
   const colors = useColors();
+  const textAlign = isRTL ? "right" : "left";
+  const writingDirection = isRTL ? "rtl" : "ltr";
 
+  const [emailInput, setEmailInput] = useState(initialEmail);
   const [message, setMessage] = useState("");
+  const [isError, setIsError] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  const resolvedEmail = emailInput.trim();
+  const hasValidEmail = validateEmail(resolvedEmail);
+
   const resend = async () => {
+    if (!hasValidEmail || loading) {
+      setIsError(true);
+      setMessage(
+        isAr
+          ? "أدخل بريدًا إلكترونيًا صالحًا لإعادة إرسال رابط التحقق."
+          : "Enter a valid email address to resend the verification link.",
+      );
+      return;
+    }
     setLoading(true);
-    const result = await resendVerification(email);
+    setMessage("");
+    setIsError(false);
+    const result = await resendVerification(resolvedEmail);
     setLoading(false);
+    if (result.error) {
+      setIsError(true);
+      setMessage(result.error);
+      return;
+    }
+    setIsError(false);
     setMessage(
-      result.error ??
-        (isAr
-          ? "تم إرسال رابط تحقق جديد إلى بريدك الإلكتروني."
-          : "A new verification email has been requested."),
+      isAr
+        ? "تم إرسال رابط تحقق جديد إلى بريدك الإلكتروني."
+        : "A new verification email has been requested.",
     );
   };
 
   return (
-    <AppScreen>
-      <View className="flex-1 justify-center gap-7 py-8">
+    <Screen keyboardAvoiding>
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          gap: spacing.section,
+          paddingVertical: spacing.xxl,
+        }}
+      >
         <View
-          style={{ backgroundColor: `${colors.primary}14` }}
-          className="h-20 w-20 items-center justify-center rounded-3xl"
+          style={{
+            width: 64,
+            height: 64,
+            borderRadius: radii.card,
+            backgroundColor: colors.surfaceSecondary,
+            borderWidth: 1,
+            borderColor: colors.border,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
         >
-          <Ionicons name="mail-open-outline" size={38} color={colors.primary} />
+          <Ionicons name="mail-open-outline" size={30} color={colors.primaryText} />
         </View>
 
-        <View className="gap-3">
-          <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
+        <View style={{ gap: spacing.md }}>
+          <Text
+            style={[
+              typography.eyebrow,
+              {
+                color: colors.primaryText,
+                textAlign,
+                writingDirection,
+                letterSpacing: isRTL ? 0 : 1.5,
+                textTransform: isRTL ? "none" : "uppercase",
+              },
+            ]}
+          >
             {isAr ? "خطوة أخيرة" : "One more step"}
           </Text>
-          <Text className="text-4xl font-bold leading-tight text-foreground">
+          <Text
+            style={[
+              typography.display,
+              { color: colors.textPrimary, textAlign, writingDirection },
+            ]}
+          >
             {isAr ? "تحقق من بريدك." : "Check your inbox."}
           </Text>
-          <Text className="text-base leading-7 text-muted">
-            {isAr
-              ? `أرسلنا رابط تحقق إلى ${email}. أكّد بريدك الإلكتروني قبل الدخول إلى مساحتك الخاصة في وِرد.`
-              : `We sent a verification link to ${email}. Confirm your email before entering your private WIRD space.`}
+          <Text
+            style={[
+              typography.body,
+              { color: colors.textSecondary, textAlign, writingDirection },
+            ]}
+          >
+            {initialEmail
+              ? isAr
+                ? `أرسلنا رابط تحقق إلى ${initialEmail}. أكّد بريدك الإلكتروني قبل الدخول إلى مساحتك الخاصة في وِرد.`
+                : `We sent a verification link to ${initialEmail}. Confirm your email before entering your private WIRD space.`
+              : isAr
+                ? "أدخل بريدك الإلكتروني المسجّل لإعادة إرسال رابط التحقق."
+                : "Enter your registered email address to request a fresh verification link."}
           </Text>
         </View>
 
-        {message ? (
-          <Text className="rounded-2xl bg-primary/10 p-3.5 text-sm leading-5 text-primary">
-            {message}
-          </Text>
+        {!initialEmail ? (
+          <TextInputField
+            label={isAr ? "البريد الإلكتروني" : "Email"}
+            value={emailInput}
+            onChangeText={setEmailInput}
+            placeholder="name@example.com"
+            autoCapitalize="none"
+            keyboardType="email-address"
+          />
         ) : null}
 
-        <View className="gap-3">
+        {message ? (
+          <FeedbackBanner message={message} tone={isError ? "error" : "success"} />
+        ) : null}
+
+        <View style={{ gap: spacing.md }}>
           <PrimaryButton
             title={
               loading
@@ -72,6 +153,7 @@ export default function VerifyScreen() {
                   : "Resend verification email"
             }
             loading={loading}
+            disabled={!hasValidEmail}
             onPress={() => void resend()}
           />
           <SecondaryButton
@@ -79,13 +161,7 @@ export default function VerifyScreen() {
             onPress={() => router.replace("/(auth)/welcome" as never)}
           />
         </View>
-
-        <Text className="text-xs leading-5 text-muted">
-          {isAr
-            ? "يتطلب إرسال البريد تفعيل مزوّد بريد إلكتروني في Supabase."
-            : "Email delivery requires a configured Supabase email provider. This flow has not been live-tested in the current environment."}
-        </Text>
       </View>
-    </AppScreen>
+    </Screen>
   );
 }

@@ -1,15 +1,26 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
+import { Link } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, Modal, Pressable, Text, TextInput, View } from "react-native";
+import { FlatList, Pressable, Text, View } from "react-native";
 
 import quranData from "@/assets/quran/quran.json";
 import { AuthGuard } from "@/components/auth-guard";
-import { AppScreen } from "@/components/ui/app-screen";
-import { IconButton } from "@/components/ui/wird-ui";
+import {
+  AppModal,
+  Badge,
+  Card,
+  Divider,
+  EmptyState,
+  FeedbackBanner,
+  ListItem,
+  Screen,
+  ScreenHeader,
+  SearchInput,
+} from "@/components/ui";
 import { useColors } from "@/hooks/use-colors";
 import { useLocalization } from "@/lib/localization-provider";
+import { radii, sizing, spacing, typography } from "@/theme";
 
 type QuranAyah = { number: number; text: string; bismillah?: string };
 type QuranSurah = { number: number; name: string; ayahs: QuranAyah[] };
@@ -144,39 +155,32 @@ export default function QuranReaderScreen() {
 
   const bismillah = surah.ayahs[0]?.bismillah;
   const listHeader = (
-    <View className="gap-4 pb-5 pt-3">
-      <View
-        className="items-center gap-2.5 rounded-3xl px-5 py-6"
+    <View style={{ gap: spacing.lg, paddingBottom: spacing.xl, paddingTop: spacing.md }}>
+      <Card
         style={{
-          backgroundColor: colors.surface,
-          borderWidth: 1,
-          borderColor: `${colors.accent}45`,
+          alignItems: "center",
+          gap: spacing.sm + 2,
+          paddingVertical: spacing.xxl,
+          borderColor: colors.border,
         }}
       >
-        <View
-          style={{ backgroundColor: `${colors.accent}1C` }}
-          className="rounded-full px-3 py-1"
-        >
-          <Text
-            style={{ color: colors.accent }}
-            className="text-xs font-bold uppercase tracking-[1.5px]"
-          >
-            {isAr
+        <Badge
+          tone="warning"
+          dot
+          label={
+            isAr
               ? `سورة رقم ${surah.number} · ${surah.ayahs.length} آية`
-              : `Surah ${surah.number} · ${surah.ayahs.length} Ayahs`}
-          </Text>
-        </View>
-        <Text
-          className="text-2xl font-bold"
-          style={{ color: colors.foreground }}
-        >
+              : `Surah ${surah.number} · ${surah.ayahs.length} Ayahs`
+          }
+        />
+        <Text style={[typography.screenTitle, { color: colors.textPrimary }]}>
           {surah.name}
         </Text>
         {bismillah ? (
           <Text
             selectable
             style={{
-              color: colors.primary,
+              color: colors.primaryText,
               fontSize: Math.max(22, fontSize - 2),
               lineHeight: Math.max(38, fontSize * 1.75),
               writingDirection: "rtl",
@@ -186,10 +190,12 @@ export default function QuranReaderScreen() {
             {bismillah}
           </Text>
         ) : null}
-      </View>
+      </Card>
       <Text
-        className="text-center text-xs leading-5"
-        style={{ color: colors.muted }}
+        style={[
+          typography.caption,
+          { textAlign: "center", color: colors.textSecondary },
+        ]}
       >
         {isAr
           ? "النص العثماني (تنزيل) · متاح بدون إنترنت · معروض كما ورد تماماً"
@@ -200,115 +206,111 @@ export default function QuranReaderScreen() {
 
   return (
     <AuthGuard>
-      <AppScreen scroll={false}>
-        <View className="flex-1 gap-3 pb-3">
-          {/* Top Bar */}
-          <View className="flex-row items-center justify-between gap-3">
-            <IconButton
-              icon={isRTL ? "arrow-forward" : "arrow-back"}
-              accessibilityLabel={isAr ? "رجوع" : "Back"}
-              onPress={() => router.back()}
-            />
-            <View className="flex-1">
-              <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
-                {isAr ? "المصحف بدون إنترنت" : "Offline Quran"}
-              </Text>
-              <Text className="text-xl font-bold text-foreground">
-                {isAr ? "قارئ القرآن" : "Quran reader"}
-              </Text>
-            </View>
-            <IconButton
-              icon={bookmarked ? "bookmark" : "bookmark-outline"}
-              filled={bookmarked}
-              accessibilityLabel={
-                isAr ? "حفظ العلامة المرجعية" : "Save reading bookmark"
-              }
-              onPress={() => void saveBookmark()}
-            />
-          </View>
+      <Screen scroll={false}>
+        <View style={{ flex: 1, gap: spacing.md, paddingBottom: spacing.md }}>
+          <ScreenHeader
+            showBack
+            eyebrow={isAr ? "المصحف بدون إنترنت" : "Offline Quran"}
+            title={isAr ? "قارئ القرآن" : "Quran reader"}
+            actionIcon={bookmarked ? "bookmark" : "bookmark-outline"}
+            actionVariant={bookmarked ? "filled" : "surface"}
+            actionLabel={
+              isAr ? "حفظ العلامة المرجعية" : "Save reading bookmark"
+            }
+            onAction={() => void saveBookmark()}
+          />
 
-          {/* Controls */}
-          <View className="flex-row items-center gap-2">
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
             <Pressable
               accessibilityRole="button"
               onPress={() => setPickerVisible(true)}
-              style={({ pressed }) => [
-                {
-                  minHeight: 48,
-                  flex: 1,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  borderRadius: 16,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                  backgroundColor: colors.surface,
-                  paddingHorizontal: 16,
-                  opacity: pressed ? 0.78 : 1,
-                },
-              ]}
+              style={({ pressed }) => ({
+                height: sizing.inputHeight,
+                flex: 1,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                borderRadius: sizing.controlRadius,
+                borderWidth: 1,
+                borderColor: colors.border,
+                backgroundColor: pressed ? colors.surfaceSecondary : colors.surface,
+                paddingHorizontal: sizing.controlPaddingX,
+              })}
             >
-              <Text className="font-bold text-foreground">
+              <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>
                 {surah.number}. {surah.name}
               </Text>
-              <Ionicons name="chevron-down" size={18} color={colors.muted} />
+              <Ionicons name="chevron-down" size={18} color={colors.textSecondary} />
             </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={isAr ? "تصغير الخط" : "Decrease font size"}
               onPress={() => setFontSize((size) => Math.max(20, size - 2))}
-              style={({ pressed }) => [
-                {
-                  height: 48,
-                  width: 48,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderRadius: 16,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                  backgroundColor: colors.surface,
-                  opacity: pressed ? 0.72 : 1,
-                },
-              ]}
+              style={({ pressed }) => ({
+                height: sizing.iconButtonSize,
+                width: sizing.iconButtonSize,
+                alignItems: "center",
+                justifyContent: "center",
+                borderRadius: sizing.controlRadius,
+                borderWidth: 1,
+                borderColor: colors.border,
+                backgroundColor: pressed ? colors.surfaceSecondary : colors.surface,
+              })}
             >
-              <Text className="font-bold text-foreground">A−</Text>
+              <Text style={[typography.label, { color: colors.textPrimary }]}>A−</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={isAr ? "تكبير الخط" : "Increase font size"}
               onPress={() => setFontSize((size) => Math.min(38, size + 2))}
-              style={({ pressed }) => [
-                {
-                  height: 48,
-                  width: 48,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderRadius: 16,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                  backgroundColor: colors.surface,
-                  opacity: pressed ? 0.72 : 1,
-                },
-              ]}
+              style={({ pressed }) => ({
+                height: sizing.iconButtonSize,
+                width: sizing.iconButtonSize,
+                alignItems: "center",
+                justifyContent: "center",
+                borderRadius: sizing.controlRadius,
+                borderWidth: 1,
+                borderColor: colors.border,
+                backgroundColor: pressed ? colors.surfaceSecondary : colors.surface,
+              })}
             >
-              <Text className="font-bold text-foreground">A+</Text>
+              <Text style={[typography.label, { color: colors.textPrimary }]}>A+</Text>
             </Pressable>
           </View>
 
-          {feedback ? (
-            <Text className="rounded-xl bg-primary/10 px-3.5 py-2.5 text-xs font-bold text-primary">
-              {feedback}
-            </Text>
-          ) : null}
+          <Link href="/quran/mushaf-poc" asChild>
+            <Pressable
+              accessibilityRole="button"
+              style={({ pressed }) => ({
+                minHeight: sizing.buttonHeight,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: spacing.sm,
+                borderRadius: sizing.controlRadius,
+                borderWidth: 1,
+                borderColor: colors.border,
+                backgroundColor: pressed ? colors.surfaceSecondary : colors.surface,
+                opacity: pressed ? 0.82 : 1,
+              })}
+            >
+              <Ionicons name="book-outline" size={18} color={colors.primaryText} />
+              <Text style={[typography.button, { color: colors.primaryText }]}>
+                {isAr ? "معاينة صفحة المصحف (تجريبي)" : "Preview Mushaf page (PoC)"}
+              </Text>
+            </Pressable>
+          </Link>
+
+          {feedback ? <FeedbackBanner message={feedback} tone="info" /> : null}
 
           <FlatList
             ref={listRef}
             key={surah.number}
-            className="flex-1"
+            style={{ flex: 1 }}
             data={surah.ayahs}
             keyExtractor={(item) => String(item.number)}
             ListHeaderComponent={listHeader}
-            contentContainerStyle={{ paddingBottom: 24 }}
+            contentContainerStyle={{ paddingBottom: spacing.xxl }}
             showsVerticalScrollIndicator={false}
             initialNumToRender={18}
             windowSize={7}
@@ -330,27 +332,21 @@ export default function QuranReaderScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`Surah ${surah.name}, Ayah ${item.number}`}
                   onPress={() => void savePosition(surah.number, item.number)}
-                  style={({ pressed }) => [
-                    {
-                      marginBottom: 10,
-                      borderRadius: 18,
-                      paddingHorizontal: 16,
-                      paddingVertical: 16,
-                      backgroundColor: active
-                        ? `${colors.primary}12`
-                        : colors.surface,
-                      borderWidth: 1,
-                      borderColor: active
-                        ? `${colors.primary}55`
-                        : colors.border,
-                      opacity: pressed ? 0.85 : 1,
-                    },
-                  ]}
+                  style={({ pressed }) => ({
+                    marginBottom: spacing.sm + 2,
+                    borderRadius: sizing.cardRadius,
+                    paddingHorizontal: spacing.lg,
+                    paddingVertical: spacing.lg,
+                    backgroundColor: active ? colors.primarySoft : colors.surface,
+                    borderWidth: 1,
+                    borderColor: active ? colors.primaryText : colors.border,
+                    opacity: pressed ? 0.85 : 1,
+                  })}
                 >
                   <Text
                     selectable
                     style={{
-                      color: colors.foreground,
+                      color: colors.textPrimary,
                       fontSize,
                       lineHeight: fontSize * 2,
                       writingDirection: "rtl",
@@ -360,7 +356,7 @@ export default function QuranReaderScreen() {
                     {item.text}
                     <Text
                       style={{
-                        color: colors.accent,
+                        color: colors.warning,
                         fontSize: Math.max(14, fontSize - 7),
                         fontWeight: "700",
                       }}
@@ -372,33 +368,31 @@ export default function QuranReaderScreen() {
               );
             }}
             ListFooterComponent={
-              <View className="mt-3 flex-row items-center justify-between gap-3">
+              <View style={{ marginTop: spacing.md, flexDirection: "row", gap: spacing.md }}>
                 <Pressable
                   accessibilityRole="button"
                   disabled={surahNumber === 1}
                   onPress={() => moveSurah(-1)}
-                  style={({ pressed }) => [
-                    {
-                      minHeight: 48,
-                      flex: 1,
-                      flexDirection: "row",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 8,
-                      borderRadius: 16,
-                      borderWidth: 1,
-                      borderColor: colors.border,
-                      backgroundColor: colors.surface,
-                      opacity: surahNumber === 1 ? 0.35 : pressed ? 0.78 : 1,
-                    },
-                  ]}
+                  style={({ pressed }) => ({
+                    height: sizing.buttonHeight,
+                    flex: 1,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: spacing.sm,
+                    borderRadius: sizing.controlRadius,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    backgroundColor: pressed ? colors.surfaceSecondary : colors.surface,
+                    opacity: surahNumber === 1 ? 0.4 : 1,
+                  })}
                 >
                   <Ionicons
                     name={isRTL ? "chevron-forward" : "chevron-back"}
                     size={18}
-                    color={colors.foreground}
+                    color={colors.primaryText}
                   />
-                  <Text className="font-bold text-foreground">
+                  <Text style={[typography.button, { color: colors.primaryText }]}>
                     {isAr ? "السورة السابقة" : "Previous surah"}
                   </Text>
                 </Pressable>
@@ -406,136 +400,110 @@ export default function QuranReaderScreen() {
                   accessibilityRole="button"
                   disabled={surahNumber === 114}
                   onPress={() => moveSurah(1)}
-                  style={({ pressed }) => [
-                    {
-                      minHeight: 48,
-                      flex: 1,
-                      flexDirection: "row",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 8,
-                      borderRadius: 16,
-                      backgroundColor: colors.primary,
-                      opacity: surahNumber === 114 ? 0.35 : pressed ? 0.82 : 1,
-                    },
-                  ]}
+                  style={({ pressed }) => ({
+                    height: sizing.buttonHeight,
+                    flex: 1,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: spacing.sm,
+                    borderRadius: sizing.controlRadius,
+                    backgroundColor: colors.primary,
+                    opacity: surahNumber === 114 ? 0.4 : pressed ? 0.84 : 1,
+                  })}
                 >
-                  <Text
-                    style={{ color: colors.background }}
-                    className="font-bold"
-                  >
+                  <Text style={[typography.button, { color: colors.onPrimary }]}>
                     {isAr ? "السورة التالية" : "Next surah"}
                   </Text>
                   <Ionicons
                     name={isRTL ? "chevron-back" : "chevron-forward"}
                     size={18}
-                    color={colors.background}
+                    color={colors.onPrimary}
                   />
                 </Pressable>
               </View>
             }
           />
-          <Text className="text-center text-[11px] font-semibold text-muted">
+          <Text
+            style={[
+              typography.tabLabel,
+              { textAlign: "center", color: colors.textSecondary },
+            ]}
+          >
             {isAr
               ? `سورة ${surah.number} / 114 · آية ${ayahNumber} / ${surah.ayahs.length}`
               : `${surah.number} / 114 · Ayah ${ayahNumber} / ${surah.ayahs.length}`}
           </Text>
         </View>
 
-        {/* Surah Picker Modal */}
-        <Modal
+        <AppModal
           visible={pickerVisible}
-          animationType="slide"
-          onRequestClose={() => setPickerVisible(false)}
+          onClose={() => setPickerVisible(false)}
+          presentation="sheet"
+          title={isAr ? "اختر سورة" : "Choose a surah"}
+          maxHeight="85%"
         >
-          <View
-            className="flex-1 px-5 pb-5 pt-14"
-            style={{
-              backgroundColor: colors.background,
-              direction: isRTL ? "rtl" : "ltr",
-            }}
-          >
-            <View className="mb-4 flex-row items-center justify-between">
-              <Text className="text-2xl font-bold text-foreground">
-                {isAr ? "اختر سورة" : "Choose a surah"}
-              </Text>
-              <IconButton
-                icon="close"
-                accessibilityLabel={isAr ? "إغلاق" : "Close"}
-                onPress={() => setPickerVisible(false)}
-              />
-            </View>
-            <TextInput
-              value={query}
-              onChangeText={setQuery}
-              placeholder={
-                isAr
-                  ? "ابحث باسم السورة أو رقمها"
-                  : "Search by surah name or number"
-              }
-              placeholderTextColor={colors.muted}
-              className="mb-4 min-h-12 rounded-2xl border border-border bg-surface px-4 text-base text-foreground"
-              autoCorrect={false}
-            />
-            <FlatList
-              data={filteredSurahs}
-              keyExtractor={(item) => String(item.number)}
-              keyboardShouldPersistTaps="handled"
-              renderItem={({ item }) => (
-                <Pressable
-                  accessibilityRole="button"
+          <SearchInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder={
+              isAr
+                ? "ابحث باسم السورة أو رقمها"
+                : "Search by surah name or number"
+            }
+          />
+          <FlatList
+            data={filteredSurahs}
+            keyExtractor={(item) => String(item.number)}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            ItemSeparatorComponent={() => <Divider />}
+            renderItem={({ item }) => {
+              const selected = item.number === surahNumber;
+              return (
+                <ListItem
+                  title={item.name}
+                  selected={selected}
                   onPress={() => selectSurah(item.number)}
-                  style={({ pressed }) => [
-                    {
-                      marginBottom: 8,
-                      flexDirection: "row",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      borderRadius: 16,
-                      borderWidth: 1,
-                      borderColor:
-                        item.number === surahNumber
-                          ? colors.primary
-                          : colors.border,
-                      backgroundColor:
-                        item.number === surahNumber
-                          ? `${colors.primary}10`
-                          : colors.surface,
-                      paddingHorizontal: 16,
-                      paddingVertical: 14,
-                      opacity: pressed ? 0.8 : 1,
-                    },
-                  ]}
-                >
-                  <View className="flex-row items-center gap-3">
+                  leading={
                     <View
-                      style={{ backgroundColor: `${colors.primary}16` }}
-                      className="h-9 w-9 items-center justify-center rounded-xl"
+                      style={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: radii.sm,
+                        backgroundColor: selected
+                          ? colors.surface
+                          : colors.surfaceSecondary,
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
                     >
-                      <Text className="font-bold text-primary">
+                      <Text style={[typography.label, { color: colors.primaryText }]}>
                         {item.number}
                       </Text>
                     </View>
-                    <Text className="font-bold text-foreground">
-                      {item.name}
+                  }
+                  trailing={
+                    <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                      {isAr ? `${item.ayahs.length} آية` : `${item.ayahs.length} Ayahs`}
                     </Text>
-                  </View>
-                  <Text className="text-xs text-muted">
-                    {isAr
-                      ? `${item.ayahs.length} آية`
-                      : `${item.ayahs.length} Ayahs`}
-                  </Text>
-                </Pressable>
-              )}
-              ListEmptyComponent={
-                <Text className="py-8 text-center text-muted">
-                  {isAr ? "لم يتم العثور على السورة." : "No surah found."}
-                </Text>
-              }
-            />
-          </View>
-        </Modal>
-      </AppScreen>
+                  }
+                />
+              );
+            }}
+            ListEmptyComponent={
+              <EmptyState
+                bordered={false}
+                icon="search-outline"
+                title={isAr ? "لا توجد نتائج" : "No results"}
+                description={
+                  isAr ? "لم يتم العثور على السورة." : "No surah found."
+                }
+              />
+            }
+          />
+        </AppModal>
+      </Screen>
     </AuthGuard>
   );
 }

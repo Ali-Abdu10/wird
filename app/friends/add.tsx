@@ -1,27 +1,29 @@
-import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
 import { AuthGuard } from "@/components/auth-guard";
-import { AppScreen } from "@/components/ui/app-screen";
 import {
   Avatar,
   Card,
   EmptyState,
-  IconButton,
+  FeedbackBanner,
   PrimaryButton,
-  SearchField,
+  Screen,
+  ScreenHeader,
+  SearchInput,
   Skeleton,
-} from "@/components/ui/wird-ui";
-import { useColors } from "@/hooks/use-colors";
+} from "@/components/ui";
 import { useAuth } from "@/lib/auth-provider";
 import { useLocalization } from "@/lib/localization-provider";
 import {
+  listFriendships,
   searchUsersByUsername,
   sendFriendRequest,
 } from "@/services/supabase/social";
-import type { PublicUserSummary } from "@/types/domain";
+import { spacing, typography } from "@/theme";
+import type { FriendshipStatus, PublicUserSummary } from "@/types/domain";
+import { useColors } from "@/hooks/use-colors";
 
 export default function AddFriendsScreen() {
   const { session } = useAuth();
@@ -29,14 +31,41 @@ export default function AddFriendsScreen() {
   const isAr = language === "ar";
   const colors = useColors();
   const userId = session?.user?.id ?? "";
+  const textAlign = isRTL ? "right" : "left";
+  const writingDirection = isRTL ? "rtl" : "ltr";
 
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PublicUserSummary[]>([]);
-  const [sentIds, setSentIds] = useState<string[]>([]);
+  const [relationshipStatus, setRelationshipStatus] = useState<
+    Record<string, { status: FriendshipStatus; canRetry: boolean }>
+  >({});
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      if (userId) {
+        void listFriendships(userId).then((response) => {
+          if (!active || response.error) return;
+          const next: Record<string, { status: FriendshipStatus; canRetry: boolean }> = {};
+          for (const friendship of response.data ?? []) {
+            const peerId = friendship.requesterId === userId
+              ? friendship.addresseeId
+              : friendship.requesterId;
+            next[peerId] = {
+              status: friendship.status,
+              canRetry: friendship.status === "rejected" && friendship.requesterId === userId,
+            };
+          }
+          setRelationshipStatus(next);
+        });
+      }
+      return () => { active = false; };
+    }, [userId]),
+  );
 
   useEffect(() => {
     let active = true;
@@ -75,7 +104,16 @@ export default function AddFriendsScreen() {
   }, [query]);
 
   const send = async (target: PublicUserSummary) => {
-    if (!userId || sentIds.includes(target.id)) return;
+    const relationship = relationshipStatus[target.id];
+    const currentStatus = relationship?.status;
+    if (
+      !userId ||
+      busyId === target.id ||
+      currentStatus === "pending" ||
+      currentStatus === "accepted" ||
+      currentStatus === "blocked" ||
+      (currentStatus === "rejected" && !relationship?.canRetry)
+    ) return;
     setBusyId(target.id);
     setError(null);
     setFeedback(null);
@@ -85,7 +123,10 @@ export default function AddFriendsScreen() {
       setError(response.error);
       return;
     }
-    setSentIds((prev) => [...prev, target.id]);
+    setRelationshipStatus((prev) => ({
+      ...prev,
+      [target.id]: { status: "pending", canRetry: false },
+    }));
     setFeedback(
       isAr
         ? `تم إرسال طلب صداقة إلى @${target.username}.`
@@ -95,56 +136,39 @@ export default function AddFriendsScreen() {
 
   return (
     <AuthGuard>
-      <AppScreen>
-        <View className="gap-6">
-          <View className="flex-row items-center gap-3">
-            <IconButton
-              icon={isRTL ? "arrow-forward" : "arrow-back"}
-              accessibilityLabel={isAr ? "رجوع" : "Back"}
-              onPress={() => router.back()}
-            />
-            <View className="flex-1 gap-0.5">
-              <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
-                {isAr ? "انمُ بهدوء" : "Grow gently"}
-              </Text>
-              <Text className="text-2xl font-bold text-foreground">
-                {isAr ? "إضافة أصدقاء" : "Add friends"}
-              </Text>
-            </View>
-          </View>
+      <Screen keyboardAvoiding>
+        <View style={{ gap: spacing.xxl }}>
+          <ScreenHeader
+            showBack
+            eyebrow={isAr ? "انمُ بهدوء" : "Grow gently"}
+            title={isAr ? "إضافة أصدقاء" : "Add friends"}
+          />
 
-          <Text className="text-sm leading-6 text-muted">
+          <Text
+            style={[
+              typography.body,
+              { color: colors.textSecondary, textAlign, writingDirection },
+            ]}
+          >
             {isAr
               ? "ابحث باسم المستخدم (حرفان على الأقل). تبقى الطلبات خاصة."
               : "Search by username (minimum 2 characters). Requests stay private."}
           </Text>
 
-          <SearchField
+          <SearchInput
             value={query}
             onChangeText={setQuery}
             placeholder={isAr ? "ابحث باسم المستخدم" : "Search a username"}
           />
 
-          {feedback ? (
-            <View className="flex-row items-center gap-2 rounded-2xl bg-success/10 p-3.5">
-              <Ionicons name="checkmark-circle" size={18} color={colors.success} />
-              <Text className="flex-1 text-sm font-bold text-success">
-                {feedback}
-              </Text>
-            </View>
-          ) : null}
-
-          {error ? (
-            <View className="rounded-2xl bg-error/10 p-3.5">
-              <Text className="text-sm text-error">{error}</Text>
-            </View>
-          ) : null}
+          {feedback ? <FeedbackBanner message={feedback} tone="success" /> : null}
+          {error ? <FeedbackBanner message={error} tone="error" /> : null}
 
           {loading ? (
-            <Card className="gap-3 p-4">
-              <View className="flex-row items-center gap-3">
-                <Skeleton height={46} width={46} borderRadius={23} />
-                <View className="flex-1 gap-2">
+            <Card>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+                <Skeleton height={44} width={44} borderRadius={22} />
+                <View style={{ flex: 1, gap: spacing.sm }}>
                   <Skeleton height={16} width="50%" />
                   <Skeleton height={12} width="35%" />
                 </View>
@@ -159,50 +183,69 @@ export default function AddFriendsScreen() {
               }
             />
           ) : (
-            <View className="gap-3">
+            <View style={{ gap: spacing.md }}>
               {results.map((user) => {
                 const initials =
                   user.displayName.slice(0, 2).toUpperCase() || "U";
-                const isSent = sentIds.includes(user.id);
+                const relationship = relationshipStatus[user.id];
+                const status = relationship?.status;
+                const isUnavailable =
+                  status === "pending" ||
+                  status === "accepted" ||
+                  status === "blocked" ||
+                  (status === "rejected" && !relationship?.canRetry);
+                const actionTitle = status === "accepted"
+                  ? isAr ? "صديق" : "Friends"
+                  : status === "pending"
+                    ? isAr ? "طلب معلّق" : "Pending"
+                    : status === "blocked"
+                      ? isAr ? "غير متاح" : "Unavailable"
+                      : status === "rejected"
+                        ? relationship?.canRetry
+                          ? isAr ? "إعادة الإرسال" : "Resend"
+                          : isAr ? "مرفوض" : "Declined"
+                        : isAr ? "إضافة" : "Add";
                 return (
-                  <Card key={user.id} className="p-4">
-                    <View className="flex-row items-center gap-3">
+                  <Card key={user.id} style={{ gap: spacing.md }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
                       <Avatar
                         initials={initials}
-                        color={colors.primary}
-                        size={46}
+                        tone="primary"
+                        size={44}
+                        imageUrl={user.avatarUrl}
                       />
-                      <View className="flex-1">
-                        <Text className="font-bold text-foreground">
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <Text
+                          style={[
+                            typography.bodyStrong,
+                            { color: colors.textPrimary, textAlign, writingDirection },
+                          ]}
+                        >
                           {user.displayName}
                         </Text>
-                        <Text className="text-xs text-muted">
+                        <Text
+                          style={[
+                            typography.caption,
+                            { color: colors.textSecondary, textAlign, writingDirection },
+                          ]}
+                        >
                           @{user.username}
                         </Text>
                       </View>
-                      <PrimaryButton
-                        title={
-                          isSent
-                            ? isAr
-                              ? "تم الإرسال"
-                              : "Sent"
-                            : isAr
-                              ? "إضافة"
-                              : "Add"
-                        }
-                        compact
-                        loading={busyId === user.id}
-                        disabled={isSent}
-                        onPress={() => void send(user)}
-                      />
                     </View>
+                    <PrimaryButton
+                      title={actionTitle}
+                      loading={busyId === user.id}
+                      disabled={isUnavailable}
+                      onPress={() => void send(user)}
+                    />
                   </Card>
                 );
               })}
             </View>
           )}
         </View>
-      </AppScreen>
+      </Screen>
     </AuthGuard>
   );
 }
