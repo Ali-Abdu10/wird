@@ -32,12 +32,19 @@ export const LINE_HEIGHT_EM = 1.92;
 export const GLYPH_BLEED_EM = 0.15;
 
 function advanceOf(glyph: MushafGlyph, metrics: MushafFontMetrics): number {
-  const codepoint = glyph.text.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0");
-  const advance = metrics.advances[codepoint];
-  if (advance === undefined || Array.from(glyph.text).length !== 1) {
-    throw new Error(`No single-glyph metrics for ${glyph.location}`);
+  const codepoints = Array.from(glyph.text);
+  if (codepoints.length === 0) {
+    throw new Error(`Empty glyph text for ${glyph.location}`);
   }
-  return advance;
+
+  return codepoints.reduce((total, character) => {
+    const codepoint = character.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0");
+    const advance = metrics.advances[codepoint];
+    if (advance === undefined) {
+      throw new Error(`No font metrics for U+${codepoint} at ${glyph.location}`);
+    }
+    return total + advance;
+  }, 0);
 }
 
 function lineUnits(line: MushafLine, metrics: MushafFontMetrics): number {
