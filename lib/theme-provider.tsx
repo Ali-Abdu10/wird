@@ -6,7 +6,6 @@ import { colorScheme as nativewindColorScheme, vars } from "nativewind";
 import { SchemeColors, type ColorScheme } from "@/constants/theme";
 
 export type ThemePreference = ColorScheme | "system";
-
 type ThemeContextValue = {
   colorScheme: ColorScheme;
   themePreference: ThemePreference;
@@ -24,9 +23,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY).then((stored) => {
-      if (stored === "light" || stored === "dark" || stored === "system") {
-        setThemePreferenceState(stored);
-      }
+      if (stored === "light" || stored === "dark" || stored === "system") setThemePreferenceState(stored);
     });
   }, []);
 
@@ -37,9 +34,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       const root = document.documentElement;
       root.dataset.theme = scheme;
       root.classList.toggle("dark", scheme === "dark");
-      Object.entries(SchemeColors[scheme]).forEach(([token, value]) => {
-        root.style.setProperty(`--color-${token}`, value);
-      });
+      Object.entries(SchemeColors[scheme]).forEach(([token, value]) => root.style.setProperty(`--color-${token}`, value));
     }
   }, []);
 
@@ -47,41 +42,29 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setThemePreferenceState(preference);
     void AsyncStorage.setItem(STORAGE_KEY, preference);
   }, []);
+  const setColorScheme = useCallback((scheme: ColorScheme) => setThemePreference(scheme), [setThemePreference]);
 
-  const setColorScheme = useCallback((scheme: ColorScheme) => {
-    setThemePreference(scheme);
-  }, [setThemePreference]);
+  useEffect(() => { applyScheme(colorScheme); }, [applyScheme, colorScheme]);
 
-  useEffect(() => {
-    applyScheme(colorScheme);
-  }, [applyScheme, colorScheme]);
+  const themeVariables = useMemo(() => vars({
+    "color-primary": SchemeColors[colorScheme].primary,
+    "color-primaryStrong": SchemeColors[colorScheme].primaryStrong,
+    "color-accent": SchemeColors[colorScheme].accent,
+    "color-background": SchemeColors[colorScheme].background,
+    "color-surface": SchemeColors[colorScheme].surface,
+    "color-surfaceMuted": SchemeColors[colorScheme].surfaceMuted,
+    "color-foreground": SchemeColors[colorScheme].foreground,
+    "color-muted": SchemeColors[colorScheme].muted,
+    "color-border": SchemeColors[colorScheme].border,
+    "color-success": SchemeColors[colorScheme].success,
+    "color-warning": SchemeColors[colorScheme].warning,
+    "color-error": SchemeColors[colorScheme].error,
+  }), [colorScheme]);
 
-  const themeVariables = useMemo(
-    () =>
-      vars({
-        "color-primary": SchemeColors[colorScheme].primary,
-        "color-background": SchemeColors[colorScheme].background,
-        "color-surface": SchemeColors[colorScheme].surface,
-        "color-foreground": SchemeColors[colorScheme].foreground,
-        "color-muted": SchemeColors[colorScheme].muted,
-        "color-border": SchemeColors[colorScheme].border,
-        "color-success": SchemeColors[colorScheme].success,
-        "color-warning": SchemeColors[colorScheme].warning,
-        "color-error": SchemeColors[colorScheme].error,
-      }),
-    [colorScheme],
-  );
+  const value = useMemo(() => ({ colorScheme, themePreference, setThemePreference, setColorScheme }),
+    [colorScheme, setColorScheme, setThemePreference, themePreference]);
 
-  const value = useMemo(
-    () => ({ colorScheme, themePreference, setThemePreference, setColorScheme }),
-    [colorScheme, setColorScheme, setThemePreference, themePreference],
-  );
-
-  return (
-    <ThemeContext.Provider value={value}>
-      <View style={[{ flex: 1 }, themeVariables]}>{children}</View>
-    </ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={value}><View style={[{ flex: 1 }, themeVariables]}>{children}</View></ThemeContext.Provider>;
 }
 
 export function useThemeContext(): ThemeContextValue {
