@@ -61,10 +61,10 @@ export default function PrivacyScreen() {
             onPress={() => router.back()}
           />
           <View className="flex-1 gap-0.5">
-            <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
+            <Text className="text-[11px] font-bold uppercase tracking-[2.5px] text-accent">
               {isAr ? "الأمان والثقة" : "Trust & safety"}
             </Text>
-            <Text className="text-2xl font-bold text-foreground">
+            <Text className="text-[26px] font-bold leading-[34px] tracking-[-0.4px] text-foreground">
               {isAr ? "الخصوصية" : "Privacy"}
             </Text>
           </View>

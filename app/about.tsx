@@ -23,10 +23,10 @@ export default function AboutScreen() {
             onPress={() => router.back()}
           />
           <View className="flex-1 gap-0.5">
-            <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
+            <Text className="text-[11px] font-bold uppercase tracking-[2.5px] text-accent">
               {isAr ? "معلومات التطبيق" : "About the app"}
             </Text>
-            <Text className="text-2xl font-bold text-foreground">
+            <Text className="text-[26px] font-bold leading-[34px] tracking-[-0.4px] text-foreground">
               {isAr ? "عن تطبيق وِرد" : "About WIRD"}
             </Text>
           </View>
@@ -39,7 +39,7 @@ export default function AboutScreen() {
             resizeMode="contain"
             accessibilityLabel="WIRD"
           />
-          <Text className="text-2xl font-bold text-foreground">
+          <Text className="text-[26px] font-bold leading-[34px] tracking-[-0.4px] text-foreground">
             {isAr ? "وِرد | WIRD" : "WIRD | وِرد"}
           </Text>
           <Pill label={isAr ? `الإصدار ${version}` : `Version ${version}`} tone="primary" />
