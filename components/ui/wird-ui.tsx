@@ -60,7 +60,7 @@ export function IconButton({
 }
 
 export function PrimaryButton({
-  title, onPress, icon, compact = false, disabled = false, loading = false,
+  title, onPress, icon, disabled = false, loading = false,
 }: {
   title: string; onPress?: () => void; icon?: IconName; compact?: boolean; disabled?: boolean; loading?: boolean;
 }) {
@@ -81,7 +81,7 @@ export function PrimaryButton({
 }
 
 export function SecondaryButton({
-  title, onPress, compact = false, disabled = false, loading = false,
+  title, onPress, disabled = false, loading = false,
 }: {
   title: string; onPress?: () => void; compact?: boolean; disabled?: boolean; loading?: boolean;
 }) {
