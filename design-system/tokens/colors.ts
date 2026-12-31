@@ -1,3 +1,6 @@
+import themeConfig from "@/theme.config";
+
+/** Brand colors are kept separate from semantic surfaces. Ivory is an accent, not the app canvas. */
 export const palette = {
   forest: "#173B32",
   forestDeep: "#102B25",
@@ -9,34 +12,36 @@ export const palette = {
   white: "#FFFFFF",
 } as const;
 
+/** Runtime semantic colors come from the same source as NativeWind/Tailwind. */
+const source = themeConfig.themeColors;
 export const semanticColors = {
   light: {
-    primary: palette.forest,
-    primaryStrong: palette.forestDeep,
-    accent: palette.brass,
-    background: "#F4F7F3",
-    surface: palette.white,
-    surfaceMuted: "#E8EEE8",
-    foreground: palette.ink,
-    muted: "#66756B",
-    border: "#D9E2DA",
-    success: "#397A58",
-    warning: "#A87336",
-    error: "#B84E49",
+    primary: source.primary.light,
+    primaryStrong: source.primaryStrong.light,
+    accent: source.accent.light,
+    background: source.background.light,
+    surface: source.surface.light,
+    surfaceMuted: source.surfaceMuted.light,
+    foreground: source.foreground.light,
+    muted: source.muted.light,
+    border: source.border.light,
+    success: source.success.light,
+    warning: source.warning.light,
+    error: source.error.light,
   },
   dark: {
-    primary: "#B7D4C5",
-    primaryStrong: "#D3E5DA",
-    accent: "#D5AE79",
-    background: "#101915",
-    surface: "#19231E",
-    surfaceMuted: "#222E27",
-    foreground: "#F1F1E9",
-    muted: "#A4AEA3",
-    border: "#344139",
-    success: "#8CC7A2",
-    warning: "#E0B779",
-    error: "#F08B82",
+    primary: source.primary.dark,
+    primaryStrong: source.primaryStrong.dark,
+    accent: source.accent.dark,
+    background: source.background.dark,
+    surface: source.surface.dark,
+    surfaceMuted: source.surfaceMuted.dark,
+    foreground: source.foreground.dark,
+    muted: source.muted.dark,
+    border: source.border.dark,
+    success: source.success.dark,
+    warning: source.warning.dark,
+    error: source.error.dark,
   },
 } as const;
 
