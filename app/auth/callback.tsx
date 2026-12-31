@@ -6,8 +6,9 @@ import { ActivityIndicator, Image, Text, View } from "react-native";
 
 import { AppScreen } from "@/components/ui/app-screen";
 import { PrimaryButton, SecondaryButton } from "@/components/ui/wird-ui";
-import { parseAuthCallbackParams } from "@/config/deep-links";
+import { isOAuthCancellation, parseAuthCallbackParams } from "@/config/deep-links";
 import { useColors } from "@/hooks/use-colors";
+import { useAuth } from "@/lib/auth-provider";
 import { useLocalization } from "@/lib/localization-provider";
 import { getSupabaseClient } from "@/services/supabase/client";
 
@@ -22,6 +23,7 @@ export default function AuthCallbackScreen() {
     access_token?: string;
     refresh_token?: string;
     error?: string;
+    error_code?: string;
     error_description?: string;
   }>();
   const incomingUrl = Linking.useURL();
@@ -36,8 +38,10 @@ export default function AuthCallbackScreen() {
   const [state, setState] = useState<CallbackState>("loading");
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [errorType, setErrorType] = useState<
-    "recovery" | "verification" | "generic"
+    "recovery" | "verification" | "cancelled" | "failed" | "generic"
   >("generic");
+  const [sessionReady, setSessionReady] = useState(false);
+  const { status, consumeIntendedRoute } = useAuth();
   const processedPayloadRef = useRef<string | null>(null);
 
   const {
@@ -46,15 +50,27 @@ export default function AuthCallbackScreen() {
     access_token: paramAccessToken,
     refresh_token: paramRefreshToken,
     error: paramError,
+    error_code: paramErrorCode,
     error_description: paramErrorDescription,
   } = params;
+
+  // Enter the app only once the auth provider has loaded the profile; navigating
+  // as soon as the session exists would be bounced back by the tab guard.
+  useEffect(() => {
+    if (!sessionReady) return;
+    if (status === "authenticated") {
+      router.replace((consumeIntendedRoute() ?? "/(tabs)") as never);
+    } else if (status === "verification_pending") {
+      router.replace("/(auth)/verify" as never);
+    }
+  }, [consumeIntendedRoute, sessionReady, status]);
 
   useEffect(() => {
     let active = true;
 
     const fail = (
       message: string,
-      kind: "recovery" | "verification" | "generic",
+      kind: "recovery" | "verification" | "cancelled" | "failed" | "generic",
     ) => {
       if (!active) return;
       setErrorType(kind);
@@ -82,6 +98,7 @@ export default function AuthCallbackScreen() {
               access_token: paramAccessToken,
               refresh_token: paramRefreshToken,
               error: paramError,
+              error_code: paramErrorCode,
               error_description: paramErrorDescription,
             },
             rawUrl,
@@ -114,6 +131,19 @@ export default function AuthCallbackScreen() {
         : isVerification
           ? "verification"
           : "generic";
+
+      if (!isRecovery && !isVerification && isOAuthCancellation(parsed)) {
+        fail(ar ? "لم يتم تسجيل الدخول." : "You were not signed in.", "cancelled");
+        return;
+      }
+
+      if (!isRecovery && !isVerification && parsed.error === "server_error") {
+        fail(
+          ar ? "تعذّر تسجيل الدخول. حاول مرة أخرى." : "Sign-in failed. Please try again.",
+          "failed",
+        );
+        return;
+      }
 
       if (parsed.error) {
         fail(
@@ -158,8 +188,10 @@ export default function AuthCallbackScreen() {
           );
           return;
         }
-        if (active) {
-          router.replace((isRecovery ? "/(auth)/reset" : "/(tabs)") as never);
+        if (!isRecovery) {
+          setSessionReady(true);
+        } else if (active) {
+          router.replace("/(auth)/reset" as never);
         }
         return;
       }
@@ -182,8 +214,10 @@ export default function AuthCallbackScreen() {
           );
           return;
         }
-        if (active) {
-          router.replace((isRecovery ? "/(auth)/reset" : "/(tabs)") as never);
+        if (!isRecovery) {
+          setSessionReady(true);
+        } else if (active) {
+          router.replace("/(auth)/reset" as never);
         }
         return;
       }
@@ -209,12 +243,15 @@ export default function AuthCallbackScreen() {
     paramAccessToken,
     paramCode,
     paramError,
+    paramErrorCode,
     paramErrorDescription,
     paramRefreshToken,
     paramType,
   ]);
 
-  if (state === "error") {
+  const profileFailed = sessionReady && (status === "missing_profile" || status === "error");
+
+  if (state === "error" || profileFailed) {
     return (
       <AppScreen scroll={false}>
         <View className="flex-1 items-center justify-center gap-6 px-4">
@@ -230,7 +267,13 @@ export default function AuthCallbackScreen() {
           </View>
           <View className="gap-2">
             <Text className="text-center text-xs font-bold uppercase tracking-[2px] text-error">
-              {isAr ? "رابط غير صالح أو منتهٍ" : "Link expired or invalid"}
+              {profileFailed
+                ? isAr ? "تعذّر تحميل الملف الشخصي" : "Profile unavailable"
+                : errorType === "cancelled"
+                ? isAr ? "أُلغي تسجيل الدخول" : "Sign-in cancelled"
+                : errorType === "failed"
+                ? isAr ? "خطأ في تسجيل الدخول" : "Sign-in error"
+                : isAr ? "رابط غير صالح أو منتهٍ" : "Link expired or invalid"}
             </Text>
             <Text className="text-center text-2xl font-bold text-foreground">
               {isAr
@@ -238,7 +281,11 @@ export default function AuthCallbackScreen() {
                 : "Could not complete sign-in"}
             </Text>
             <Text className="text-center text-base leading-6 text-muted">
-              {errorMessage}
+              {profileFailed
+                ? isAr
+                  ? "سجّلت الدخول، لكن تعذّر تحميل ملفك الشخصي. حاول مرة أخرى."
+                  : "You are signed in, but your profile could not be loaded. Please try again."
+                : errorMessage}
             </Text>
           </View>
           <View className="w-full gap-3">
@@ -253,6 +300,11 @@ export default function AuthCallbackScreen() {
                   isAr ? "إعادة إرسال رابط التحقق" : "Resend verification email"
                 }
                 onPress={() => router.replace("/(auth)/verify" as never)}
+              />
+            ) : errorType === "cancelled" || errorType === "failed" ? (
+              <PrimaryButton
+                title={isAr ? "العودة لتسجيل الدخول" : "Back to log in"}
+                onPress={() => router.replace("/(auth)/login" as never)}
               />
             ) : null}
             <SecondaryButton

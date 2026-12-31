@@ -3,6 +3,7 @@ import { Link, router } from "expo-router";
 import { useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 
+import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { AppScreen } from "@/components/ui/app-screen";
 import { InputField, PrimaryButton } from "@/components/ui/wird-ui";
 import { getRegistrationErrors } from "@/features/auth/validation";
@@ -25,6 +26,10 @@ export default function RegisterScreen() {
   const [accepted, setAccepted] = useState(false);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const promiseRequired = isAr
+    ? "يرجى الموافقة على ميثاق المجتمع للمتابعة."
+    : "Please accept the community promise to continue.";
 
   const submit = async () => {
     setMessage("");
@@ -36,11 +41,7 @@ export default function RegisterScreen() {
       confirmation,
     });
     if (!accepted) {
-      setMessage(
-        isAr
-          ? "يرجى الموافقة على ميثاق المجتمع للمتابعة."
-          : "Please accept the community promise to continue.",
-      );
+      setMessage(promiseRequired);
       return;
     }
     const firstError = Object.values(errors)[0];
@@ -186,7 +187,14 @@ export default function RegisterScreen() {
                 : "Create account"
           }
           loading={loading}
+          disabled={googleBusy}
           onPress={() => void submit()}
+        />
+
+        <GoogleSignInButton
+          disabled={loading}
+          onBusyChange={setGoogleBusy}
+          blockedMessage={accepted ? null : promiseRequired}
         />
 
         <Link

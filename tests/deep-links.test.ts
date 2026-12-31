@@ -4,6 +4,8 @@ import {
   APP_SCHEME,
   AUTH_CALLBACK_URL,
   PASSWORD_RECOVERY_URL,
+  WEB_OAUTH_REDIRECT_URL,
+  isOAuthCancellation,
   parseAuthCallbackParams,
 } from "../config/deep-links";
 
@@ -54,5 +56,23 @@ describe("deep-links config and callback parsing", () => {
     expect(parsed.code).toBeUndefined();
     expect(parsed.accessToken).toBeUndefined();
     expect(parsed.refreshToken).toBeUndefined();
+  });
+});
+
+describe("Google OAuth redirects", () => {
+  it("sends web sign-ins to the deployed app, never localhost", () => {
+    expect(WEB_OAUTH_REDIRECT_URL).toBe("https://wird-web-preview.vercel.app/auth/callback");
+  });
+
+  it("tells a cancelled sign-in apart from an expired email link", () => {
+    expect(isOAuthCancellation(parseAuthCallbackParams({}, "wird://auth/callback?error=access_denied"))).toBe(true);
+    expect(
+      isOAuthCancellation(
+        parseAuthCallbackParams(
+          {},
+          "wird://auth/callback#error=access_denied&error_code=otp_expired&error_description=Email+link+has+expired",
+        ),
+      ),
+    ).toBe(false);
   });
 });
