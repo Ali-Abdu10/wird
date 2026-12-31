@@ -88,7 +88,7 @@ export default function ThemeLabScreen() {
                   Dawn Crescent Brand Tokens · {colorScheme} mode
                 </Text>
               </View>
-              <View className="w-full overflow-hidden rounded-2xl bg-[#FAF9F6] py-2">
+              <View className="w-full overflow-hidden rounded-2xl bg-surface py-2">
                 <Image
                   source={logoHorizontal}
                   className="h-12 w-full"

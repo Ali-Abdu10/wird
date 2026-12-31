@@ -20,7 +20,7 @@ export default function EntryRoute() {
         <View className="flex-1 items-center justify-center gap-5">
           <Image
             source={logoIcon}
-            className="h-24 w-24"
+            className="h-14 w-14"
             resizeMode="contain"
             accessibilityLabel="WIRD"
           />
