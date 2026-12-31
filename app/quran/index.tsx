@@ -177,8 +177,8 @@ export default function QuranReaderScreen() {
             selectable
             style={{
               color: colors.primary,
-              fontSize: Math.max(22, fontSize - 2),
-              lineHeight: Math.max(38, fontSize * 1.75),
+              fontSize: Math.max(24, fontSize - 1),
+              lineHeight: Math.max(44, fontSize * 2.05),
               writingDirection: "rtl",
               textAlign: "center",
             }}
@@ -352,7 +352,7 @@ export default function QuranReaderScreen() {
                     style={{
                       color: colors.foreground,
                       fontSize,
-                      lineHeight: fontSize * 2,
+                      lineHeight: fontSize * 2.2,
                       writingDirection: "rtl",
                       textAlign: "right",
                     }}

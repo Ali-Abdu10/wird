@@ -126,13 +126,16 @@ export default function FriendsScreen() {
     <AppScreen>
       <View className="gap-6">
         {/* Header */}
-        <View className="flex-row items-end justify-between gap-4">
-          <View className="flex-1 gap-1">
-            <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
-              {isAr ? "دائرتك الخاصة" : "Your circle"}
+        <View className="flex-row items-center justify-between gap-4">
+          <View className="flex-1 gap-2">
+            <Text className="text-[11px] font-bold uppercase tracking-[2.5px] text-accent">
+              {isAr ? "دائرتك الخاصة" : "YOUR CIRCLE"}
             </Text>
-            <Text className="text-3xl font-bold text-foreground">
+            <Text className="text-[34px] font-bold leading-[42px] tracking-[-0.8px] text-foreground">
               {isAr ? "الأصدقاء" : "Friends"}
+            </Text>
+            <Text className="text-sm leading-6 text-muted">
+              {isAr ? "رفقة طيبة تشجّعك على الثبات." : "Good company for a steadier daily rhythm."}
             </Text>
           </View>
           <IconButton

@@ -137,7 +137,7 @@ export default function ProfileScreen() {
     <AppScreen>
       <View className="gap-6">
         {/* Profile Header Card */}
-        <Card variant="hero" className="items-center gap-3 py-7">
+        <Card variant="hero" className="items-center gap-4 py-8">
           <Avatar
             initials={shortInitials(profile.id, profile.displayName)}
             color={colors.primary}
@@ -145,7 +145,7 @@ export default function ProfileScreen() {
             imageUrl={profile.avatarUrl}
           />
           <View className="items-center gap-1">
-            <Text className="text-2xl font-bold text-foreground">
+            <Text className="text-[26px] font-bold tracking-[-0.4px] text-foreground">
               {profile.displayName}
             </Text>
             <Text className="text-sm font-semibold text-primary">

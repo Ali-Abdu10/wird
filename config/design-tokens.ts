@@ -1,30 +1,13 @@
-export const spacing = {
-  xs: 4,
-  sm: 8,
-  md: 16,
-  lg: 24,
-  xl: 32,
-  xxl: 48,
-} as const;
+import { spacing, layout } from "@/design-system/tokens/spacing";
+import { radius } from "@/design-system/tokens/radius";
+import { typography } from "@/design-system/tokens/typography";
 
-export const radii = {
-  sm: 10,
-  md: 16,
-  lg: 24,
-  pill: 999,
-} as const;
-
-export const typography = {
-  body: 16,
-  bodySmall: 14,
-  title: 32,
-  display: 44,
-  lineHeight: 1.45,
-} as const;
-
+export { spacing, layout, radius, typography };
+export const radii = radius;
 export const brand = {
-  emerald: "#176B5B",
-  emeraldLight: "#58B6A1",
-  ivory: "#F4F0E7",
-  gold: "#D7B56D",
+  forest: "#173B32",
+  forestDeep: "#102B25",
+  ivory: "#F5F1E8",
+  brass: "#B88950",
+  sage: "#DCE5DC",
 } as const;
