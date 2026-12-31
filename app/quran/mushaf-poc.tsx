@@ -51,14 +51,12 @@ function MeasuredMushafLine({
 }) {
   const glyphText = line.glyphs.map((glyph) => glyph.text).join(" ");
   const [fontSize, setFontSize] = useState(MAX_GLYPH_FONT_SIZE);
-  const [measurementComplete, setMeasurementComplete] = useState(false);
   const [doesNotFit, setDoesNotFit] = useState(false);
   const measurementHandled = useRef(false);
 
   useEffect(() => {
     measurementHandled.current = false;
     setFontSize(MAX_GLYPH_FONT_SIZE);
-    setMeasurementComplete(false);
     setDoesNotFit(false);
   }, [glyphText, availableWidth]);
 
@@ -72,78 +70,75 @@ function MeasuredMushafLine({
         overflow: "hidden",
       }}
     >
-      {!measurementComplete ? (
+      <Text
+        accessible={false}
+        allowFontScaling={false}
+        onTextLayout={(event) => {
+          if (measurementHandled.current) return;
+          const measuredWidth = event.nativeEvent.lines[0]?.width;
+          if (!measuredWidth || !Number.isFinite(measuredWidth)) return;
+
+          measurementHandled.current = true;
+          const fittedSize =
+            measuredWidth <= availableWidth
+              ? MAX_GLYPH_FONT_SIZE
+              : MAX_GLYPH_FONT_SIZE * (availableWidth / measuredWidth);
+          const nextSize = Math.min(
+            MAX_GLYPH_FONT_SIZE,
+            Math.max(MIN_GLYPH_FONT_SIZE, fittedSize),
+          );
+
+          setFontSize(nextSize);
+          setDoesNotFit(
+            measuredWidth * (nextSize / MAX_GLYPH_FONT_SIZE) > availableWidth + 1,
+          );
+        }}
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          width: 10000,
+          opacity: 0,
+          fontFamily: "MushafPageOne",
+          fontSize: MAX_GLYPH_FONT_SIZE,
+          lineHeight: MAX_GLYPH_FONT_SIZE * 1.5,
+          writingDirection: "rtl",
+          includeFontPadding: false,
+        }}
+      >
+        {glyphText}
+      </Text>
+
+      <Text
+        selectable
+        allowFontScaling={false}
+        numberOfLines={1}
+        ellipsizeMode="clip"
+        style={{
+          width: "100%",
+          color: colors.textPrimary,
+          fontFamily: "MushafPageOne",
+          fontSize,
+          lineHeight: fontSize * 1.55,
+          textAlign: line.centered ? "center" : "right",
+          writingDirection: "rtl",
+          includeFontPadding: false,
+        }}
+      >
+        {glyphText}
+      </Text>
+      {doesNotFit ? (
         <Text
-          accessible={false}
-          allowFontScaling={false}
-          onTextLayout={(event) => {
-            if (measurementHandled.current) return;
-            const measuredWidth = event.nativeEvent.lines[0]?.width;
-            if (!measuredWidth || !Number.isFinite(measuredWidth)) return;
-
-            measurementHandled.current = true;
-            const fittedSize =
-              measuredWidth <= availableWidth
-                ? MAX_GLYPH_FONT_SIZE
-                : MAX_GLYPH_FONT_SIZE * (availableWidth / measuredWidth);
-            const nextSize = Math.min(
-              MAX_GLYPH_FONT_SIZE,
-              Math.max(MIN_GLYPH_FONT_SIZE, fittedSize),
-            );
-
-            setFontSize(nextSize);
-            setDoesNotFit(measuredWidth * (nextSize / MAX_GLYPH_FONT_SIZE) > availableWidth + 1);
-            setMeasurementComplete(true);
-          }}
           style={{
-            position: "absolute",
-            top: -10000,
-            left: 0,
-            width: 10000,
-            opacity: 0,
-            fontFamily: "MushafPageOne",
-            fontSize: MAX_GLYPH_FONT_SIZE,
-            lineHeight: MAX_GLYPH_FONT_SIZE * 1.5,
-            writingDirection: "rtl",
-            includeFontPadding: false,
+            color: "#B45309",
+            fontSize: 10,
+            textAlign: "center",
+            marginTop: 2,
           }}
         >
-          {glyphText}
+          تعذّر احتواء هذا السطر دون قص — يلزم فحص قياس الخط
         </Text>
-      ) : (
-        <>
-          <Text
-            selectable
-            allowFontScaling={false}
-            numberOfLines={1}
-            ellipsizeMode="clip"
-            style={{
-              width: "100%",
-              color: colors.textPrimary,
-              fontFamily: "MushafPageOne",
-              fontSize,
-              lineHeight: fontSize * 1.55,
-              textAlign: line.centered ? "center" : "right",
-              writingDirection: "rtl",
-              includeFontPadding: false,
-            }}
-          >
-            {glyphText}
-          </Text>
-          {doesNotFit ? (
-            <Text
-              style={{
-                color: "#B45309",
-                fontSize: 10,
-                textAlign: "center",
-                marginTop: 2,
-              }}
-            >
-              تعذّر احتواء هذا السطر دون قص — يلزم فحص قياس الخط
-            </Text>
-          ) : null}
-        </>
-      )}
+      ) : null}
     </View>
   );
 }
@@ -161,7 +156,7 @@ function MushafPagePreview() {
   const pageWidth = Math.max(280, Math.min(width - 32, 480));
   const pageHeight = pageWidth * PAGE_HEIGHT_RATIO;
   const pageHorizontalPadding = pageWidth * 0.075;
-  const textWidth = pageWidth - pageHorizontalPadding * 2;
+  const textWidth = pageWidth - 14 - (pageHorizontalPadding - 5) * 2;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
