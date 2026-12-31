@@ -89,7 +89,7 @@ export function GoogleSignInButton({
         style={({ pressed }) => [
           {
             minHeight: 52,
-            borderRadius: 18,
+            borderRadius: 14,
             paddingHorizontal: 18,
             flexDirection: "row",
             gap: 10,

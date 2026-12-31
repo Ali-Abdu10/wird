@@ -43,11 +43,11 @@ export default function LoginScreen() {
       <View className="flex-1 justify-center gap-7 py-8">
         <View className="gap-3">
           <Text style={{ color: colors.accent }} className="text-xs font-bold uppercase tracking-[2.5px]">WIRD / وِرد</Text>
-          <Text className="text-[36px] font-bold leading-[44px] tracking-[-0.8px] text-foreground">{isAr ? "سعيدون بعودتك." : "Good to have you back."}</Text>
+          <Text className="text-[32px] font-bold leading-[40px] tracking-[-0.6px] text-foreground">{isAr ? "سعيدون بعودتك." : "Good to have you back."}</Text>
           <Text className="text-base leading-7 text-muted">{isAr ? "عد إلى مساحتك الهادئة وواصل وِردك." : "Return to your quiet space and pick up where you left off."}</Text>
         </View>
 
-        <Card variant="hero" className="gap-4">
+        <Card variant="default" className="gap-4">
           <InputField label={isAr ? "البريد الإلكتروني" : "Email"} value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" />
           <View className="gap-2">
             <InputField label={isAr ? "كلمة المرور" : "Password"} value={password} onChangeText={setPassword} placeholder={isAr ? "كلمة المرور" : "Your password"} secureTextEntry={!showPassword} />

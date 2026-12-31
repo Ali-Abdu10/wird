@@ -69,8 +69,8 @@ export function PrimaryButton({
   return (
     <Pressable accessibilityRole="button" disabled={isDisabled} onPress={onPress}
       style={({ pressed }) => [pressFeedback(pressed), {
-        minHeight: compact ? 44 : 52, borderRadius: compact ? 12 : 14,
-        paddingHorizontal: compact ? 17 : 22, flexDirection: "row", gap: 9,
+        minHeight: 52, borderRadius: 14,
+        paddingHorizontal: 22, flexDirection: "row", gap: 9,
         alignItems: "center", justifyContent: "center", backgroundColor: colors.primary,
         opacity: isDisabled ? 0.48 : undefined,
       }]}>
@@ -109,8 +109,8 @@ export function Card({
   const colors = useColors();
   const elevated = variant !== "default";
   const shadow: ViewStyle = elevated ? Platform.select({
-    ios: { shadowColor: "#102B25", shadowOffset: { width: 0, height: variant === "hero" ? 10 : 5 }, shadowOpacity: 0.07, shadowRadius: variant === "hero" ? 24 : 14 },
-    android: { elevation: variant === "hero" ? 4 : 2 },
+    ios: { shadowColor: "#102B25", shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.06, shadowRadius: 14 },
+    android: { elevation: 2 },
     default: {},
   }) ?? {} : {};
   return (
