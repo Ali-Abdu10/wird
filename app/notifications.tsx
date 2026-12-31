@@ -11,6 +11,7 @@ import {
   IconButton,
   SecondaryButton,
   SectionHeader,
+  ScreenHeader,
   Skeleton,
 } from "@/components/ui/wird-ui";
 import { useColors } from "@/hooks/use-colors";
@@ -72,20 +73,17 @@ export default function NotificationsScreen() {
     <AuthGuard>
       <AppScreen>
         <View className="gap-6">
-          <View className="flex-row items-center gap-3">
+          <View className="gap-4">
             <IconButton
               icon={isRTL ? "arrow-forward" : "arrow-back"}
               accessibilityLabel={isAr ? "رجوع" : "Back"}
               onPress={() => router.back()}
             />
-            <View className="flex-1 gap-0.5">
-              <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
-                {isAr ? "ابقَ قريباً" : "Stay close"}
-              </Text>
-              <Text className="text-2xl font-bold text-foreground">
-                {isAr ? "الإشعارات" : "Notifications"}
-              </Text>
-            </View>
+            <ScreenHeader
+              eyebrow={isAr ? "ابقَ قريباً" : "STAY CLOSE"}
+              title={isAr ? "الإشعارات" : "Notifications"}
+              subtitle={isAr ? "كل ما يقرّبك من رفقة وِرد." : "A quiet thread connecting you with your WIRD circle."}
+            />
           </View>
 
           {error ? (

@@ -9,6 +9,7 @@ import {
   Pill,
   SecondaryButton,
   SectionHeader,
+  ScreenHeader,
   Skeleton,
 } from "@/components/ui/wird-ui";
 import { useColors } from "@/hooks/use-colors";
@@ -51,19 +52,11 @@ export default function ActivityScreen() {
   return (
     <AppScreen>
       <View className="gap-6">
-        <View className="gap-2">
-          <Text className="text-[11px] font-bold uppercase tracking-[2.5px] text-accent">
-            {isAr ? "وتيرتك" : "YOUR RHYTHM"}
-          </Text>
-          <Text className="text-[34px] font-bold leading-[42px] tracking-[-0.8px] text-foreground">
-            {isAr ? "النشاط" : "Activity"}
-          </Text>
-          <Text className="text-sm leading-6 text-muted">
-            {isAr
-              ? "سجل موثّق لك ولمجموعاتك الخاصة."
-              : "Verified activity across you and your private reading groups."}
-          </Text>
-        </View>
+        <ScreenHeader
+          eyebrow={isAr ? "وتيرتك" : "YOUR RHYTHM"}
+          title={isAr ? "النشاط" : "Activity"}
+          subtitle={isAr ? "سجل موثّق لك ولمجموعاتك الخاصة." : "Verified activity across you and your private reading groups."}
+        />
 
         {error ? (
           <Card className="gap-3 border-error/30 bg-error/10 p-4">

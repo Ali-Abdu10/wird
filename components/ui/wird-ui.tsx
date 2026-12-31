@@ -32,8 +32,8 @@ export function ScreenHeader({
   return (
     <View className="mb-7 flex-row items-start justify-between gap-4">
       <View className="flex-1 gap-2">
-        {eyebrow ? <Text style={{ color: colors.accent }} className="text-xs font-bold uppercase tracking-[2.5px]">{eyebrow}</Text> : null}
-        <Text className="text-[32px] font-bold leading-[39px] tracking-[-0.8px] text-foreground">{title}</Text>
+        {eyebrow ? <Text style={{ color: colors.accent }} className="text-[11px] font-bold uppercase tracking-[2.8px]">{eyebrow}</Text> : null}
+        <Text className="text-[34px] font-bold leading-[42px] tracking-[-0.9px] text-foreground">{title}</Text>
         {subtitle ? <Text className="max-w-[520px] text-[15px] leading-6 text-muted">{subtitle}</Text> : null}
       </View>
       {action && onAction ? <IconButton icon={action} onPress={onAction} accessibilityLabel={action} /> : null}
@@ -69,7 +69,7 @@ export function PrimaryButton({
   return (
     <Pressable accessibilityRole="button" disabled={isDisabled} onPress={onPress}
       style={({ pressed }) => [pressFeedback(pressed), {
-        minHeight: compact ? 46 : 56, borderRadius: compact ? 15 : 19,
+        minHeight: compact ? 46 : 56, borderRadius: compact ? 15 : 18,
         paddingHorizontal: compact ? 17 : 22, flexDirection: "row", gap: 9,
         alignItems: "center", justifyContent: "center", backgroundColor: colors.primary,
         opacity: isDisabled ? 0.48 : undefined,
@@ -116,7 +116,7 @@ export function Card({
   return (
     <View style={[
       { backgroundColor: colors.surface, borderColor: variant === "hero" ? colors.primary : colors.border,
-        borderWidth: variant === "hero" ? 1.25 : 1, borderRadius: variant === "hero" ? 30 : 24 },
+        borderWidth: variant === "hero" ? 1.25 : 1, borderRadius: variant === "hero" ? 30 : 22 },
       shadow, style,
     ]} className={`p-5 ${className}`}>
       {children}
@@ -127,8 +127,8 @@ export function Card({
 export function SectionHeader({ title, action, href }: { title: string; action?: string; href?: string }) {
   const colors = useColors();
   return (
-    <View className="mb-3 flex-row items-center justify-between">
-      <Text className="text-[19px] font-bold tracking-[-0.2px] text-foreground">{title}</Text>
+    <View className="mb-4 flex-row items-center justify-between">
+      <Text className="text-[20px] font-bold tracking-[-0.35px] text-foreground">{title}</Text>
       {action && href ? <Link href={href as never} style={{ color: colors.primary }} className="text-sm font-bold">{action}</Link> : null}
     </View>
   );
@@ -174,6 +174,7 @@ export function SearchField({ value, onChangeText, placeholder }: Pick<TextInput
     <View className="mb-5 flex-row items-center gap-3 rounded-[18px] border border-border bg-surface px-4">
       <Ionicons name="search" size={19} color={colors.muted} />
       <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={colors.muted}
+        selectionColor={colors.primary}
         className="min-h-[54px] flex-1 text-base text-foreground" />
     </View>
   );
