@@ -90,8 +90,8 @@ export function SecondaryButton({
   return (
     <Pressable accessibilityRole="button" disabled={isDisabled} onPress={onPress}
       style={({ pressed }) => [pressFeedback(pressed), {
-        minHeight: compact ? 44 : 52, borderRadius: compact ? 12 : 14,
-        paddingHorizontal: compact ? 17 : 22, flexDirection: "row", gap: 8,
+        minHeight: 52, borderRadius: 14,
+        paddingHorizontal: 22, flexDirection: "row", gap: 8,
         alignItems: "center", justifyContent: "center", backgroundColor: colors.surface,
         borderWidth: 1, borderColor: colors.border, opacity: isDisabled ? 0.48 : undefined,
       }]}>
@@ -115,8 +115,8 @@ export function Card({
   }) ?? {} : {};
   return (
     <View style={[
-      { backgroundColor: colors.surface, borderColor: variant === "hero" ? colors.primary : colors.border,
-        borderWidth: variant === "hero" ? 1.25 : 1, borderRadius: variant === "hero" ? 22 : 18 },
+      { backgroundColor: colors.surface, borderColor: colors.border,
+        borderWidth: 1, borderRadius: 18 },
       shadow, style,
     ]} className={`p-5 ${className}`}>
       {children}
