@@ -26,3 +26,21 @@ Unicode text for the glyph strings.
 - The existing Quran reader remains unchanged.
 - No full 604-font bundle is added to the application.
 - Android font rendering and page geometry still require a device test.
+
+
+## Structural integrity audit
+
+Run this after extracting page 1:
+
+```bash
+python scripts/validate-mushaf-poc.py
+```
+
+The audit verifies that:
+
+- Every source glyph has a valid, unique word ID and a matching location key.
+- The saved page exactly matches the SQLite layout ranges and source glyph JSON.
+- Page 1 contains no repeated word IDs or locations.
+- Every Unicode codepoint used by page 1 exists in the `p1.ttf` cmap and maps to a nonzero, distinct glyph ID.
+
+This is not a visual proof that a glyph depicts the intended Quranic word. Before using this renderer in the production Quran reader, compare the rendered page against an approved Madani Mushaf reference and verify the word-to-glyph mapping visually. Do not infer semantic correctness from cmap coverage alone.
