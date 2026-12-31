@@ -70,9 +70,7 @@ function MushafGlyphAuditScreen() {
     MushafPageOne: require("../../assets/quran/mushaf-poc/fonts/p1.ttf"),
   });
 
-  const allGlyphs = page.lines.flatMap((line) =>
-    line.glyphs.map((glyph) => ({ ...glyph, lineNumber: line.lineNumber })),
-  );
+  const allGlyphs = page.lines.flatMap((line) => line.glyphs);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -155,7 +153,7 @@ function MushafGlyphAuditScreen() {
                 السطر {line.lineNumber} · {line.type === "surah_name" ? "عنوان السورة" : "آيات"}
               </Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-                {line.glyphs.map((glyph, index) => (
+                {line.glyphs.map((glyph) => (
                   <GlyphCard
                     key={glyph.location}
                     glyph={glyph}
