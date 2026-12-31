@@ -158,11 +158,11 @@ export default function ProfileEditScreen() {
             accessibilityLabel={isAr ? "رجوع" : "Back"}
             onPress={() => router.back()}
           />
-          <View className="flex-1 gap-0.5">
-            <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
-              {isAr ? "بياناتك" : "Your details"}
+          <View className="flex-1 gap-1.5">
+            <Text className="text-[11px] font-bold uppercase tracking-[2.5px] text-accent">
+              {isAr ? "بياناتك" : "YOUR DETAILS"}
             </Text>
-            <Text className="text-2xl font-bold text-foreground">
+            <Text className="text-[28px] font-bold leading-[36px] tracking-[-0.5px] text-foreground">
               {isAr ? "تعديل الملف الشخصي" : "Edit profile"}
             </Text>
           </View>

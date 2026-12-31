@@ -130,11 +130,8 @@ export default function OnboardingScreen() {
               onPress={() => setIndex((value) => value + 1)}
             />
           ) : (
-            <Link
-              href="/(auth)/register"
-              className="rounded-2xl bg-primary p-4 text-center text-[15px] font-bold text-background"
-            >
-              {isAr ? "ابدأ الآن" : "Get started"}
+            <Link href="/(auth)/register" asChild>
+              <PrimaryButton title={isAr ? "ابدأ الآن" : "Get started"} />
             </Link>
           )}
         </View>
