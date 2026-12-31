@@ -210,7 +210,7 @@ export default function QuranReaderScreen() {
               onPress={() => router.back()}
             />
             <View className="flex-1">
-              <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
+              <Text className="text-[11px] font-bold uppercase tracking-[2.5px] text-accent">
                 {isAr ? "المصحف بدون إنترنت" : "Offline Quran"}
               </Text>
               <Text className="text-xl font-bold text-foreground">
@@ -456,7 +456,7 @@ export default function QuranReaderScreen() {
             }}
           >
             <View className="mb-4 flex-row items-center justify-between">
-              <Text className="text-2xl font-bold text-foreground">
+              <Text className="text-[26px] font-bold leading-[34px] tracking-[-0.4px] text-foreground">
                 {isAr ? "اختر سورة" : "Choose a surah"}
               </Text>
               <IconButton

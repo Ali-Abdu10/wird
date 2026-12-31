@@ -149,7 +149,7 @@ export default function HomeScreen() {
           {dateLabel ? (
             <Text className="text-sm font-bold text-primary">{dateLabel}</Text>
           ) : null}
-          <Text className="text-3xl font-bold leading-tight text-foreground">
+          <Text className="text-[34px] font-bold leading-[42px] tracking-[-0.8px] text-foreground">
             {isAr
               ? "قراءة يسيرة،\nوثبات يدوم."
               : "A little reading,\na lot of steadiness."}
@@ -189,10 +189,10 @@ export default function HomeScreen() {
               <Card variant="hero" className="gap-5">
                 <View className="flex-row items-start justify-between gap-3">
                   <View className="flex-1 gap-1">
-                    <Text className="text-xs font-bold uppercase tracking-[1.5px] text-primary">
+                    <Text className="text-[11px] font-bold uppercase tracking-[2.5px] text-accent">
                       {isAr ? "وِرد اليوم" : "TODAY'S WIRD"}
                     </Text>
-                    <Text className="text-2xl font-bold text-foreground">
+                    <Text className="text-[26px] font-bold leading-[34px] tracking-[-0.4px] text-foreground">
                       {primaryGroup.activePlan
                         ? formatWirdPlanLabel(primaryGroup.activePlan, isAr)
                         : isAr
@@ -345,7 +345,7 @@ export default function HomeScreen() {
                     <Text className="text-sm text-muted">
                       {isAr ? "سلسلة الالتزام" : "Personal streak"}
                     </Text>
-                    <Text className="text-2xl font-bold text-foreground">
+                    <Text className="text-[26px] font-bold leading-[34px] tracking-[-0.4px] text-foreground">
                       {isAr
                         ? `${stats?.currentStreak ?? 0} يوم`
                         : `${stats?.currentStreak ?? 0} ${

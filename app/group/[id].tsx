@@ -377,7 +377,7 @@ export default function GroupDetailsScreen() {
                   color={colors.primary}
                   size={80}
                 />
-                <Text className="text-center text-3xl font-bold text-foreground">
+                <Text className="text-center text-[30px] font-bold leading-[38px] tracking-[-0.6px] text-foreground">
                   {group.name}
                 </Text>
                 {group.description ? (
@@ -424,7 +424,7 @@ export default function GroupDetailsScreen() {
                       <Text className="text-sm text-muted">
                         {isAr ? "سلسلتك في المجموعة" : "Your streak in this group"}
                       </Text>
-                      <Text className="text-3xl font-bold text-foreground">
+                      <Text className="text-[30px] font-bold leading-[38px] tracking-[-0.6px] text-foreground">
                         {isAr
                           ? `${myMember?.currentStreak ?? 0} يوم`
                           : `${myMember?.currentStreak ?? 0} ${

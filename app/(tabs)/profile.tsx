@@ -89,7 +89,7 @@ export default function ProfileScreen() {
     return (
       <AppScreen>
         <View className="flex-1 justify-center gap-4">
-          <Text className="text-3xl font-bold text-foreground">
+          <Text className="text-[30px] font-bold leading-[38px] tracking-[-0.6px] text-foreground">
             {isAr ? "الملف الشخصي غير متاح" : "Profile unavailable"}
           </Text>
           <Text className="text-base leading-7 text-muted">

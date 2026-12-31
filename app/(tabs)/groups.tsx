@@ -180,7 +180,7 @@ export default function GroupsScreen() {
               </Text>
               <Text
                 style={{ color: colors.background }}
-                className="mt-1 text-4xl font-bold"
+                className="mt-1 text-[36px] font-bold leading-[44px] tracking-[-1px]"
               >
                 {groups.length}
               </Text>
@@ -383,7 +383,7 @@ export default function GroupsScreen() {
         >
           <View className="gap-5 rounded-t-[32px] border-t border-border bg-background p-6 pb-8">
             <View className="flex-row items-center justify-between gap-3">
-              <Text className="text-2xl font-bold text-foreground">
+              <Text className="text-[26px] font-bold leading-[34px] tracking-[-0.4px] text-foreground">
                 {isAr ? "إنشاء مجموعة" : "Create a group"}
               </Text>
               <SecondaryButton
