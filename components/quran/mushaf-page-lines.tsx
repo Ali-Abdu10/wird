@@ -14,6 +14,7 @@ type Props = {
   fontFamily: string;
   color: string;
   renderSurahName: (line: MushafLine) => ReactNode;
+  renderBasmallah?: (line: MushafLine) => ReactNode;
 };
 
 export function MushafPageLines({
@@ -23,17 +24,37 @@ export function MushafPageLines({
   fontFamily,
   color,
   renderSurahName,
+  renderBasmallah,
 }: Props) {
   const layout = layoutMushafPage(lines, metrics, width);
 
   return (
     <>
-      {layout.lines.map((line) =>
-        line.type === "surah_name" ? (
-          <View key={line.lineNumber}>{renderSurahName(line)}</View>
-        ) : (
-          // Positions are computed from the left edge, so the line stays LTR
-          // even when the app language is Arabic.
+      {layout.lines.map((line) => {
+        if (line.type === "surah_name") {
+          return <View key={line.lineNumber}>{renderSurahName(line)}</View>;
+        }
+
+        if (line.type === "basmallah") {
+          return (
+            <View
+              key={line.lineNumber}
+              testID={`mushaf-line-${line.lineNumber}`}
+              style={{
+                width,
+                height: layout.lineHeight,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              {renderBasmallah?.(line)}
+            </View>
+          );
+        }
+
+        // Positions are computed from the left edge, so the line stays LTR
+        // even when the app language is Arabic.
+        return (
           <View
             key={line.lineNumber}
             testID={`mushaf-line-${line.lineNumber}`}
@@ -61,8 +82,8 @@ export function MushafPageLines({
               </Text>
             ))}
           </View>
-        ),
-      )}
+        );
+      })}
     </>
   );
 }
