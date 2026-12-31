@@ -1,10 +1,9 @@
 export const fontFamilies = {
   sans: "System",
   arabic: "System",
+  display: "Georgia",
+  quran: "System",
 } as const;
 
-/**
- * Arabic font assets can be registered here when a licensed font is selected.
- * Phase 1 intentionally ships no unverified font asset.
- */
+/** Register licensed local font assets here when the selected font files are added. */
 export const fontAssets = {} as const;
