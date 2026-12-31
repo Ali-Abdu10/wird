@@ -48,8 +48,8 @@ export default function WelcomeScreen() {
         </View>
 
         <View className="gap-3">
-          <Link href="/(auth)/register" asChild><View><PrimaryButton title={isAr ? "ابدأ رحلتك" : "Get started"} /></View></Link>
-          <Link href="/(auth)/login" asChild><View><SecondaryButton title={isAr ? "لدي حساب بالفعل" : "I already have an account"} /></View></Link>
+          <Link href="/(auth)/register" asChild><PrimaryButton title={isAr ? "ابدأ رحلتك" : "Get started"} /></Link>
+          <Link href="/(auth)/login" asChild><SecondaryButton title={isAr ? "لدي حساب بالفعل" : "I already have an account"} /></Link>
           <Link href={"/(auth)/onboarding" as Href} asChild>
             <Pressable className="min-h-11 items-center justify-center"><Text className="text-sm font-bold text-primary">{isAr ? "اكتشف كيف يعمل وِرد" : "Discover how WIRD works"}</Text></Pressable>
           </Link>
