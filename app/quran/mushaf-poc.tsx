@@ -308,6 +308,26 @@ function MushafPagePreview() {
           </View>
         )}
 
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/quran/mushaf-glyph-audit")}
+          style={{
+            width: "100%",
+            maxWidth: 480,
+            paddingVertical: spacing.md,
+            paddingHorizontal: spacing.lg,
+            borderRadius: 12,
+            borderWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: colors.surface,
+            alignItems: "center",
+          }}
+        >
+          <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>
+            فتح تدقيق Glyph منفرد
+          </Text>
+        </Pressable>
+
         <View style={{ width: "100%", maxWidth: 480, gap: spacing.xs }}>
           <Text style={[typography.caption, { color: colors.textSecondary, textAlign: "center" }]}>
             {isAr
