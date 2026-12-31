@@ -1,55 +1,79 @@
 # Mushaf page-rendering PoC
 
-This directory contains the first-page assets for the QPC V1 / KFGQPC V1 (1405H)
-15-line Madani Mushaf proof of concept.
+This directory contains a multi-page proof of concept for the QPC V1 / KFGQPC V1
+(1405H print) 15-line Madani Mushaf.
 
-## Extract page 1 data
+## Extract selected page data
 
-From the repository root, run:
+Run from the repository root. With no arguments, the extractor remains backwards
+compatible and extracts page 1:
 
 ```bash
 python scripts/extract-mushaf-page.py
 ```
 
-The script uses Python's standard library only. It reads the SQLite layout database
-and word-by-word glyph JSON, validates their word-ID ranges, and writes
-`assets/quran/mushaf-poc/page-1.json`, plus `font-metrics-p1.json` (the glyph
-advance widths read from `p1.ttf`).
+Extract pages 2 and 3:
 
-The glyph JSON's `id` values are matched to the layout database's
-`first_word_id` / `last_word_id` ranges. The resulting glyph strings must be
-rendered with the matching `p1.ttf` font; do not substitute the existing Tanzil
-Unicode text for the glyph strings.
+```bash
+python scripts/extract-mushaf-page.py 2 3
+```
+
+Or extract all three current test pages:
+
+```bash
+python scripts/extract-mushaf-page.py 1 2 3
+```
+
+For each requested page N, the script reads that page's row ranges from the
+SQLite layout, resolves the matching word glyphs from the WBW JSON, and writes:
+
+- `page-N.json`
+- `font-metrics-pN.json`
+
+It requires the matching `fonts/pN.ttf`. Metrics are read from that exact font;
+page N must not be rendered with another page's font. Source layout and glyph
+assets are never modified.
+
+## Structural and font audit
+
+After extraction, validate the same pages:
+
+```bash
+python scripts/validate-mushaf-poc.py 2 3
+```
+
+Or validate pages 1–3 together:
+
+```bash
+python scripts/validate-mushaf-poc.py 1 2 3
+```
+
+The audit checks the exact SQLite line metadata and word-ID ranges, source glyph
+identity/order, unique word IDs and locations, page-specific font cmap coverage,
+distinct glyph IDs for used codepoints, and exact advance-width metrics read from
+the matching TTF.
 
 ## Rendering rule
 
-Draw every glyph as its own `Text`, positioned by `lib/quran/mushaf-layout.ts`.
-Never join glyphs into a line string, and never use `numberOfLines` or ellipsis
-with this font. `p1.ttf` maps ASCII characters to Quran words too: `.` draws the
-same glyph as مَلِكِ, so a truncated line ending in `...` showed that word three
-times. `tests/mushaf-rendering.test.ts` covers this.
+Draw every glyph as its own `Text`, positioned by
+`lib/quran/mushaf-layout.ts`. Never join glyphs into a line string, and never
+use `numberOfLines` or ellipsis with these fonts. Page 1's `p1.ttf` maps ASCII
+`.` to the same glyph as مَلِكِ, so a truncated line ending in `...` showed
+that word three times. The isolated-glyph renderer avoids platform text
+truncation and positions words using the font's own advance widths.
 
-## Current scope
+The renderer component and layout engine are page-data/font agnostic, but every
+page must receive its own matching data and metrics. Do not assume that all 604
+pages share one font or one metric table.
 
-- Page 1 only.
-- The existing Quran reader remains unchanged.
-- No full 604-font bundle is added to the application.
-- Android font rendering and page geometry still require a device test.
+## Current scope and limitations
 
-
-## Structural integrity audit
-
-Run this after extracting page 1:
-
-```bash
-python scripts/validate-mushaf-poc.py
-```
-
-The audit verifies that:
-
-- Every source glyph has a valid, unique word ID and a matching location key.
-- The saved page exactly matches the SQLite layout ranges and source glyph JSON.
-- Page 1 contains no repeated word IDs or locations.
-- Every Unicode codepoint used by page 1 exists in the `p1.ttf` cmap and maps to a nonzero, distinct glyph ID.
-
-This is not a visual proof that a glyph depicts the intended Quranic word. Before using this renderer in the production Quran reader, compare the rendered page against an approved Madani Mushaf reference and verify the word-to-glyph mapping visually. Do not infer semantic correctness from cmap coverage alone.
+- Pages 1–3 are the current validation targets; extraction is parameterized for
+  any page from 1 to 604 when its matching font is present.
+- The existing production Quran reader remains unchanged.
+- No 604-font bundle is added to the application.
+- Structural and cmap/advance checks do not prove that each glyph's visual shape
+  is the intended Quranic word.
+- Compare rendered pages against an approved Madani Mushaf reference. Android
+  and web rendering still require actual device/browser visual tests before
+  production integration.
