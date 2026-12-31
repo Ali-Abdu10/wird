@@ -43,7 +43,7 @@ export default function ResetPasswordScreen() {
             <Text className="text-xs font-bold uppercase tracking-[2px] text-error">
               {isAr ? "جلسة الاستعادة مفقودة" : "Recovery session missing"}
             </Text>
-            <Text className="text-3xl font-bold text-foreground">
+            <Text className="text-[30px] font-bold leading-[38px] tracking-[-0.6px] text-foreground">
               {isAr ? "انتهت صلاحية رابط إعادة التعيين." : "Reset link expired."}
             </Text>
             <Text className="text-base leading-6 text-muted">
@@ -117,10 +117,10 @@ export default function ResetPasswordScreen() {
         </View>
 
         <View className="gap-2">
-          <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
+          <Text className="text-[11px] font-bold uppercase tracking-[2.5px] text-accent">
             {isAr ? "كلمة مرور جديدة" : "New password"}
           </Text>
-          <Text className="text-4xl font-bold leading-tight text-foreground">
+          <Text className="text-[34px] font-bold leading-[42px] tracking-[-0.8px] text-foreground">
             {isAr ? "اختر بداية جديدة." : "Choose a fresh start."}
           </Text>
           <Text className="text-base leading-6 text-muted">

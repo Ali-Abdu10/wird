@@ -65,10 +65,10 @@ export default function VerifyScreen() {
         </View>
 
         <View className="gap-3">
-          <Text className="text-xs font-bold uppercase tracking-[2px] text-primary">
+          <Text className="text-[11px] font-bold uppercase tracking-[2.5px] text-accent">
             {isAr ? "خطوة أخيرة" : "One more step"}
           </Text>
-          <Text className="text-4xl font-bold leading-tight text-foreground">
+          <Text className="text-[34px] font-bold leading-[42px] tracking-[-0.8px] text-foreground">
             {isAr ? "تحقق من بريدك." : "Check your inbox."}
           </Text>
           <Text className="text-base leading-7 text-muted">
