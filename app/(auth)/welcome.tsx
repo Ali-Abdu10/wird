@@ -22,14 +22,14 @@ export default function WelcomeScreen() {
         </View>
 
         <View className="gap-7">
-          <View style={{ backgroundColor: colors.primary }} className="h-[220px] items-center justify-center overflow-hidden rounded-[36px]">
-            <View style={{ borderColor: "rgba(255,255,255,0.16)" }} className="absolute h-[270px] w-[270px] rounded-full border" />
-            <View style={{ borderColor: "rgba(255,255,255,0.12)" }} className="absolute h-[190px] w-[190px] rounded-full border" />
-            <Image source={logoIcon} className="h-28 w-28" resizeMode="contain" accessibilityLabel="WIRD Logo" />
+          <View style={{ backgroundColor: colors.primary }} className="h-[156px] items-center justify-center overflow-hidden rounded-[24px]">
+            <View style={{ borderColor: "rgba(255,255,255,0.16)" }} className="absolute h-[210px] w-[210px] rounded-full border" />
+            <View style={{ borderColor: "rgba(255,255,255,0.12)" }} className="absolute h-[148px] w-[148px] rounded-full border" />
+            <Image source={logoIcon} className="h-[68px] w-[68px]" resizeMode="contain" accessibilityLabel="WIRD Logo" />
           </View>
           <View className="gap-3">
             <Text style={{ color: colors.accent }} className="text-xs font-bold uppercase tracking-[2.5px]">{isAr ? "رفقة على طريق الثبات" : "A GENTLER KIND OF CONSISTENCY"}</Text>
-            <Text className="text-[38px] font-bold leading-[46px] tracking-[-1px] text-foreground">
+            <Text className="text-[34px] font-bold leading-[42px] tracking-[-0.8px] text-foreground">
               {isAr ? "اجعل لوِردك مكاناً في يومك." : "Make a little room for what matters."}
             </Text>
             <Text className="max-w-[420px] text-base leading-7 text-muted">

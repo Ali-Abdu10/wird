@@ -30,10 +30,10 @@ export function ScreenHeader({
 }) {
   const colors = useColors();
   return (
-    <View className="mb-7 flex-row items-start justify-between gap-4">
+    <View className="mb-6 flex-row items-start justify-between gap-4">
       <View className="flex-1 gap-2">
         {eyebrow ? <Text style={{ color: colors.accent }} className="text-[11px] font-bold uppercase tracking-[2.8px]">{eyebrow}</Text> : null}
-        <Text className="text-[34px] font-bold leading-[42px] tracking-[-0.9px] text-foreground">{title}</Text>
+        <Text className="text-[32px] font-bold leading-[40px] tracking-[-0.7px] text-foreground">{title}</Text>
         {subtitle ? <Text className="max-w-[520px] text-[15px] leading-6 text-muted">{subtitle}</Text> : null}
       </View>
       {action && onAction ? <IconButton icon={action} onPress={onAction} accessibilityLabel={action} /> : null}
@@ -50,7 +50,7 @@ export function IconButton({
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [pressFeedback(pressed), {
-        width: 48, height: 48, borderRadius: 18, alignItems: "center", justifyContent: "center",
+        width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center",
         backgroundColor: filled ? colors.primary : colors.surface,
         borderWidth: filled ? 0 : 1, borderColor: colors.border, opacity: disabled ? 0.45 : undefined,
       }]}>
@@ -69,7 +69,7 @@ export function PrimaryButton({
   return (
     <Pressable accessibilityRole="button" disabled={isDisabled} onPress={onPress}
       style={({ pressed }) => [pressFeedback(pressed), {
-        minHeight: compact ? 46 : 56, borderRadius: compact ? 15 : 18,
+        minHeight: compact ? 44 : 52, borderRadius: compact ? 12 : 14,
         paddingHorizontal: compact ? 17 : 22, flexDirection: "row", gap: 9,
         alignItems: "center", justifyContent: "center", backgroundColor: colors.primary,
         opacity: isDisabled ? 0.48 : undefined,
@@ -90,7 +90,7 @@ export function SecondaryButton({
   return (
     <Pressable accessibilityRole="button" disabled={isDisabled} onPress={onPress}
       style={({ pressed }) => [pressFeedback(pressed), {
-        minHeight: compact ? 46 : 56, borderRadius: compact ? 15 : 19,
+        minHeight: compact ? 44 : 52, borderRadius: compact ? 12 : 14,
         paddingHorizontal: compact ? 17 : 22, flexDirection: "row", gap: 8,
         alignItems: "center", justifyContent: "center", backgroundColor: colors.surface,
         borderWidth: 1, borderColor: colors.border, opacity: isDisabled ? 0.48 : undefined,
@@ -116,7 +116,7 @@ export function Card({
   return (
     <View style={[
       { backgroundColor: colors.surface, borderColor: variant === "hero" ? colors.primary : colors.border,
-        borderWidth: variant === "hero" ? 1.25 : 1, borderRadius: variant === "hero" ? 30 : 22 },
+        borderWidth: variant === "hero" ? 1.25 : 1, borderRadius: variant === "hero" ? 22 : 18 },
       shadow, style,
     ]} className={`p-5 ${className}`}>
       {children}
@@ -171,7 +171,7 @@ export function Pill({ label, tone = "neutral" }: { label: string; tone?: "neutr
 export function SearchField({ value, onChangeText, placeholder }: Pick<TextInputProps, "value" | "onChangeText" | "placeholder">) {
   const colors = useColors();
   return (
-    <View className="mb-5 flex-row items-center gap-3 rounded-[18px] border border-border bg-surface px-4">
+    <View className="mb-5 flex-row items-center gap-3 rounded-[14px] border border-border bg-surface px-4">
       <Ionicons name="search" size={19} color={colors.muted} />
       <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={colors.muted}
         selectionColor={colors.primary}
@@ -203,7 +203,7 @@ export function InputField({ label, rightAccessory, ...props }: TextInputProps &
   return (
     <View className="gap-2">
       <Text className="text-sm font-semibold text-foreground">{label}</Text>
-      <View className="min-h-[56px] flex-row items-center rounded-[18px] border border-border bg-surface px-4">
+      <View className="min-h-[52px] flex-row items-center rounded-[14px] border border-border bg-surface px-4">
         <TextInput {...props} placeholderTextColor={colors.muted} className="min-h-[54px] flex-1 text-base text-foreground" />
         {rightAccessory}
       </View>

@@ -119,7 +119,7 @@ export default function HomeScreen() {
                 shadowRadius: 8,
                 elevation: 3,
               }}
-              className="h-12 w-12 items-center justify-center"
+              className="h-9 w-9 items-center justify-center"
             >
               <Image
                 source={logoIcon}
