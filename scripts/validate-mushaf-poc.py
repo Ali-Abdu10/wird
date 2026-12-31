@@ -44,7 +44,7 @@ def font_character_map(font_path: Path) -> tuple[dict[int, int], int]:
     """Return Unicode codepoint -> glyph ID from a TrueType cmap format-4 table."""
     data = font_path.read_bytes()
     require(len(data) >= 12, f"{font_path.name} is too small to be a valid sfnt font")
-    require(data[:4] in (b"\\x00\\x01\\x00\\x00", b"true"),
+    require(data[:4] in (bytes.fromhex("00010000"), b"true"),
             f"{font_path.name} is not a supported TrueType sfnt font")
 
     table_count = read_u16(data, 4)
