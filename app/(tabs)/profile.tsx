@@ -130,7 +130,7 @@ export default function ProfileScreen() {
       icon: "person-outline",
       labelAr: "تعديل الملف الشخصي",
       labelEn: "Edit profile",
-      onPress: () => router.push("/(tabs)/profile-edit" as never),
+      onPress: () => router.push("/profile-edit" as never),
     },
     {
       icon: "notifications-outline",
