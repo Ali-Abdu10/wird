@@ -99,6 +99,7 @@ export default function RootLayout() {
               <Stack.Screen name="(auth)" />
               <Stack.Screen name="auth/callback" />
               <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="profile-edit" />
               <Stack.Screen name="quran" />
               <Stack.Screen name="notifications" />
             </Stack>
