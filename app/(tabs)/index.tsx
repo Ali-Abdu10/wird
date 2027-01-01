@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import {
   Avatar,
@@ -31,6 +32,7 @@ import { radii, sizing, spacing, typography } from "@/theme";
 import type { DashboardSummary } from "@/types/domain";
 
 const logoIcon = require("@/assets/images/wird-logo-mark.png");
+const SHOW_GREGORIAN_DATE_KEY = "wird.showGregorianDate";
 
 function formatHeaderDates(date: Date, language: "ar" | "en") {
   const locale = language === "ar" ? "ar" : "en";
@@ -80,6 +82,7 @@ export default function HomeScreen() {
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [currentDate, setCurrentDate] = useState(() => new Date());
+  const [showGregorianDate, setShowGregorianDate] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
@@ -99,6 +102,9 @@ export default function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       setCurrentDate(new Date());
+      void AsyncStorage.getItem(SHOW_GREGORIAN_DATE_KEY)
+        .then((value) => setShowGregorianDate(value === "true"))
+        .catch(() => setShowGregorianDate(false));
       void load();
     }, [load]),
   );
@@ -190,19 +196,21 @@ export default function HomeScreen() {
                 {displayName}
               </Text>
               <View style={{ gap: 1 }}>
-                <Text
-                  style={[
-                    typography.caption,
-                    { color: colors.primaryText, textAlign, writingDirection },
-                  ]}
-                >
-                  {new Intl.DateTimeFormat(language === "ar" ? "ar" : "en", {
-                    weekday: "long",
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  }).format(currentDate)}
-                </Text>
+                {showGregorianDate ? (
+                  <Text
+                    style={[
+                      typography.caption,
+                      { color: colors.primaryText, textAlign, writingDirection },
+                    ]}
+                  >
+                    {new Intl.DateTimeFormat(language === "ar" ? "ar" : "en", {
+                      weekday: "long",
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    }).format(currentDate)}
+                  </Text>
+                ) : null}
                 <Text
                   style={[
                     typography.tabLabel,
