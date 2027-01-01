@@ -57,6 +57,9 @@ function formatHeaderDates(date: Date, language: "ar" | "en") {
     }
   }
 
+  // Intl may already append the Hijri era marker (هـ / AH); the header adds it once below.
+  hijri = hijri.replace(/\\s*(?:هـ|ه|AH)\\s*$/i, "").trim();
+
   return { hijri };
 }
 
