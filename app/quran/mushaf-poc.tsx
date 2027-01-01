@@ -52,6 +52,10 @@ const PREVIEW_PAGES = [
   },
 ] as const;
 
+// Keep the Mushaf reading order fixed: page 1 starts on the right,
+// regardless of the app's interface language.
+const PAGES_IN_READING_LAYOUT = [...PREVIEW_PAGES].reverse();
+
 function MushafPagePreview() {
   const colors = useColors();
   const { language, isRTL } = useLocalization();
@@ -79,7 +83,7 @@ function MushafPagePreview() {
         (item) => item.isViewable && typeof item.index === "number",
       );
       if (typeof visiblePage?.index === "number") {
-        setSelectedPageIndex(visiblePage.index);
+        setSelectedPageIndex(PREVIEW_PAGES.length - 1 - visiblePage.index);
       }
     },
     [],
@@ -267,12 +271,12 @@ function MushafPagePreview() {
         </View>
       ) : (
         <FlatList
-          data={PREVIEW_PAGES}
+          data={PAGES_IN_READING_LAYOUT}
           keyExtractor={(item) => String(item.pageNumber)}
           renderItem={renderPage}
           horizontal
           pagingEnabled
-          inverted
+          initialScrollIndex={PAGES_IN_READING_LAYOUT.length - 1}
           showsHorizontalScrollIndicator={false}
           bounces={false}
           overScrollMode="never"
