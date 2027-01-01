@@ -27,14 +27,12 @@ const ACCENT = "#263B31";
 
 const surahNames = quranData.surahs as { number: number; name: string }[];
 
-function surahTitleForPage(pageNumber: number, pageLines: MushafLine[]) {
+/** Each header line names its own surah; a page can hold several. */
+function surahTitle(pageNumber: number, line: MushafLine) {
   if (pageNumber === 1) return "سُورَةُ الْفَاتِحَةِ";
   if (pageNumber === 2) return "سُورَةُ الْبَقَرَةِ";
-  const surahLine = pageLines.find((line) => line.type === "surah_name") as
-    | (MushafLine & { surahNumber?: number })
-    | undefined;
-  if (!surahLine?.surahNumber) return null;
-  return surahNames.find((surah) => surah.number === surahLine.surahNumber)?.name ?? null;
+  const { surahNumber } = line as MushafLine & { surahNumber?: number };
+  return surahNames.find((surah) => surah.number === surahNumber)?.name ?? null;
 }
 
 /**
@@ -68,18 +66,19 @@ type Props = {
   width: number;
   height: number;
   isAr: boolean;
+  /** "surah:ayah" to shade on the page. */
+  highlightAyah?: string;
 };
 
 /** The page text. Only rendered once the page's own font is ready. */
-function MushafPageText({ pageNumber, width, height }: Omit<Props, "isAr">) {
-  const { item, metrics, textWidth, rowHeight, lineHeight, surahTitle } = useMemo(() => {
+function MushafPageText({ pageNumber, width, height, highlightAyah }: Omit<Props, "isAr">) {
+  const { item, metrics, textWidth, rowHeight, lineHeight } = useMemo(() => {
     const item = getMushafPage(pageNumber);
     const metrics = getMushafFontMetrics(pageNumber);
     const rowHeight = (height - PAD_Y * 2) / GRID_ROWS;
     const textWidth = fitTextWidth(item.lines, metrics, width - PAD_X * 2, rowHeight);
     const { lineHeight } = layoutMushafPage(item.lines, metrics, textWidth);
-    const surahTitle = surahTitleForPage(pageNumber, item.lines);
-    return { item, metrics, textWidth, rowHeight, lineHeight, surahTitle };
+    return { item, metrics, textWidth, rowHeight, lineHeight };
   }, [pageNumber, width, height]);
 
   // The page frame is centered on screen. Pages with fewer than 15 lines
@@ -107,12 +106,12 @@ function MushafPageText({ pageNumber, width, height }: Omit<Props, "isAr">) {
           width={textWidth}
           fontFamily={getMushafFontFamily(pageNumber)}
           color={INK}
-          renderSurahName={() =>
-            surahTitle ? (
-              // The Mushaf page is Arabic in every interface language.
-              <SurahHeader title={surahTitle} width={textWidth} height={lineHeight} />
-            ) : null
-          }
+          highlightAyah={highlightAyah}
+          renderSurahName={(line) => {
+            const title = surahTitle(pageNumber, line);
+            // The Mushaf page is Arabic in every interface language.
+            return title ? <SurahHeader title={title} width={textWidth} height={lineHeight} /> : null;
+          }}
           renderBasmallah={() => (
             <Text
               style={{
@@ -136,11 +135,24 @@ function MushafPageText({ pageNumber, width, height }: Omit<Props, "isAr">) {
  * One page of the pager: its text, or a spinner or error while its font is not
  * usable. Memoized, so turning pages does not lay out or redraw it again.
  */
-export const MushafPage = memo(function MushafPage({ pageNumber, width, height, isAr }: Props) {
+export const MushafPage = memo(function MushafPage({
+  pageNumber,
+  width,
+  height,
+  isAr,
+  highlightAyah,
+}: Props) {
   const { status, retry } = useMushafPageFont(pageNumber);
 
   if (status === "ready") {
-    return <MushafPageText pageNumber={pageNumber} width={width} height={height} />;
+    return (
+      <MushafPageText
+        pageNumber={pageNumber}
+        width={width}
+        height={height}
+        highlightAyah={highlightAyah}
+      />
+    );
   }
 
   return (

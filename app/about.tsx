@@ -73,8 +73,8 @@ export default function AboutScreen() {
             ]}
           >
             {isAr
-              ? "يعتمد التطبيق على نص القرآن الكريم بالرسم العثماني (الإصدار 1.1) من مشروع تنزيل (Tanzil Project)، ومُتحقّق منه ببصمة SHA-256 كاملة داخل المستودع دون تعديل."
-              : "Bundled offline from the Tanzil Project Uthmani edition (v1.1), verified byte-for-byte against its published SHA-256 checksum (114 surahs, 6,236 ayahs)."}
+              ? "صفحات المصحف بتخطيط وخطوط مصحف المدينة (KFGQPC V1، طبعة 1405هـ) من مكتبة QUL. وأسماء السور ونص الآيات في الفهرس من الرسم العثماني (الإصدار 1.1) لمشروع تنزيل (Tanzil Project)، مُتحقّق منه ببصمة SHA-256 دون تعديل."
+              : "Mushaf pages use the Madani Mushaf layout and fonts (KFGQPC V1, 1405H print) from QUL. Surah names and the ayah text in the index come from the Tanzil Project Uthmani edition (v1.1), verified against its SHA-256 checksum without changes."}
           </Text>
         </Card>
       </View>

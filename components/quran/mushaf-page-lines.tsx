@@ -15,7 +15,11 @@ type Props = {
   color: string;
   renderSurahName: (line: MushafLine) => ReactNode;
   renderBasmallah?: (line: MushafLine) => ReactNode;
+  /** "surah:ayah" to shade behind its words. */
+  highlightAyah?: string;
 };
+
+const HIGHLIGHT = "#EBDDC4";
 
 export function MushafPageLines({
   lines,
@@ -25,6 +29,7 @@ export function MushafPageLines({
   color,
   renderSurahName,
   renderBasmallah,
+  highlightAyah,
 }: Props) {
   const layout = layoutMushafPage(lines, metrics, width);
 
@@ -54,12 +59,32 @@ export function MushafPageLines({
 
         // Positions are computed from the left edge, so the line stays LTR
         // even when the app language is Arabic.
+        // An ayah's words are adjacent, so one band covers them on a line.
+        const marked = highlightAyah
+          ? line.glyphs.filter((glyph) => glyph.location.startsWith(`${highlightAyah}:`))
+          : [];
+        const bandStart = Math.min(...marked.map((glyph) => glyph.x));
+
         return (
           <View
             key={line.lineNumber}
             testID={`mushaf-line-${line.lineNumber}`}
             style={{ width, height: layout.lineHeight, direction: "ltr" }}
           >
+            {marked.length > 0 ? (
+              <View
+                testID={`mushaf-highlight-${line.lineNumber}`}
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  bottom: 0,
+                  start: bandStart,
+                  width: Math.max(...marked.map((glyph) => glyph.x + glyph.width)) - bandStart,
+                  borderRadius: 4,
+                  backgroundColor: HIGHLIGHT,
+                }}
+              />
+            ) : null}
             {line.glyphs.map((glyph) => (
               <Text
                 key={glyph.location}

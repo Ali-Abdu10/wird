@@ -67,8 +67,8 @@ describe("Mushaf pager independence from language and scroll direction", () => {
     }
   });
 
-  it("is the only paging mechanism in the preview screen", () => {
-    const screen = read("app/quran/mushaf-poc.tsx");
+  it("is the only paging mechanism in the reader screen", () => {
+    const screen = read("app/quran/index.tsx");
     expect(screen).toContain("<MushafPager");
     expect(screen).not.toMatch(/FlatList|ScrollView|inverted|initialScrollIndex/);
     expect(screen).toContain("TOTAL_MUSHAF_PAGES");
