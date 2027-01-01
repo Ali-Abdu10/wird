@@ -21,7 +21,6 @@ import {
 import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/lib/auth-provider";
 import {
-  formatServerDate,
   formatWirdPlanLabel,
   shortInitials,
   weekdayLabel,
@@ -32,6 +31,39 @@ import { radii, sizing, spacing, typography } from "@/theme";
 import type { DashboardSummary } from "@/types/domain";
 
 const logoIcon = require("@/assets/images/wird-logo-mark.png");
+
+function formatHeaderDates(date: Date, language: "ar" | "en") {
+  const locale = language === "ar" ? "ar" : "en";
+  const gregorian = new Intl.DateTimeFormat(locale, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+
+  let hijri = "";
+  try {
+    hijri = new Intl.DateTimeFormat(locale, {
+      calendar: "islamic-umalqura",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(date);
+  } catch {
+    try {
+      hijri = new Intl.DateTimeFormat(locale, {
+        calendar: "islamic",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }).format(date);
+    } catch {
+      hijri = "";
+    }
+  }
+
+  return { gregorian, hijri };
+}
 
 export default function HomeScreen() {
   const { profile, session } = useAuth();
@@ -47,6 +79,7 @@ export default function HomeScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [currentDate, setCurrentDate] = useState(() => new Date());
 
   const load = useCallback(async () => {
     setError(null);
@@ -65,6 +98,7 @@ export default function HomeScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      setCurrentDate(new Date());
       void load();
     }, [load]),
   );
@@ -98,9 +132,10 @@ export default function HomeScreen() {
   };
 
   const displayName = profile?.displayName ?? (isAr ? "صديق وِرد" : "Reader");
-  const dateLabel = dashboard?.serverToday
-    ? formatServerDate(dashboard.serverToday, language)
-    : "";
+  const { gregorian: gregorianDateLabel, hijri: hijriDateLabel } = useMemo(
+    () => formatHeaderDates(currentDate, language),
+    [currentDate, language],
+  );
   const stats = dashboard?.stats;
   const weekDays = stats?.weekDays ?? [];
 
@@ -168,16 +203,26 @@ export default function HomeScreen() {
         </View>
 
         <View style={{ gap: spacing.xs + 2 }}>
-          {dateLabel ? (
+          <View style={{ gap: 2 }}>
             <Text
               style={[
                 typography.label,
                 { color: colors.primaryText, textAlign, writingDirection },
               ]}
             >
-              {dateLabel}
+              {gregorianDateLabel}
             </Text>
-          ) : null}
+            {hijriDateLabel ? (
+              <Text
+                style={[
+                  typography.caption,
+                  { color: colors.textSecondary, textAlign, writingDirection },
+                ]}
+              >
+                {hijriDateLabel} {isAr ? "هـ" : "AH"}
+              </Text>
+            ) : null}
+          </View>
           <Text
             style={[
               typography.display,
