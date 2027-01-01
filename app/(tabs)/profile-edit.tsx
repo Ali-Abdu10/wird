@@ -43,7 +43,6 @@ export default function ProfileEditScreen() {
   const [loading, setLoading] = useState(false);
   const [avatarBusy, setAvatarBusy] = useState(false);
 
-  // Sync form state whenever profile loads or updates remotely.
   useEffect(() => {
     if (!profile) return;
     setDisplayName(profile.displayName);
@@ -51,14 +50,27 @@ export default function ProfileEditScreen() {
     setTimezone(profile.timezone);
   }, [profile]);
 
+  const normalizedName = displayName.trim();
+  const normalizedUsername = username.trim().replace(/^@+/, "").toLowerCase();
+  const nameValid = validateDisplayName(normalizedName);
+  const usernameValid = validateUsername(normalizedUsername);
+  const hasChanges = Boolean(
+    profile &&
+      (normalizedName !== profile.displayName ||
+        normalizedUsername !== profile.username.toLowerCase() ||
+        timezone.trim() !== profile.timezone),
+  );
+  const canSave = Boolean(
+    profile && session?.user && hasChanges && nameValid && usernameValid && timezone.trim() && !loading,
+  );
+
   const handlePickAvatar = async () => {
     if (!session?.user || avatarBusy) return;
     setMessage("");
     setIsError(false);
 
     if (Platform.OS !== "web") {
-      const permission =
-        await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
         setIsError(true);
         setMessage(
@@ -82,24 +94,26 @@ export default function ProfileEditScreen() {
     const asset = picked.assets[0];
 
     setAvatarBusy(true);
-    const result = await uploadAvatar(session.user.id, {
-      uri: asset.uri,
-      mimeType: asset.mimeType,
-      fileName: asset.fileName,
-      base64: asset.base64,
-    });
-    setAvatarBusy(false);
-
-    if (result.error) {
+    try {
+      const result = await uploadAvatar(session.user.id, {
+        uri: asset.uri,
+        mimeType: asset.mimeType,
+        fileName: asset.fileName,
+        base64: asset.base64,
+      });
+      if (result.error) {
+        setIsError(true);
+        setMessage(result.error);
+        return;
+      }
+      await refreshProfile();
+      setMessage(isAr ? "تم تحديث الصورة الشخصية." : "Profile photo updated.");
+    } catch {
       setIsError(true);
-      setMessage(result.error);
-      return;
+      setMessage(isAr ? "تعذر تحديث الصورة. حاول مرة أخرى." : "Could not update the photo. Please try again.");
+    } finally {
+      setAvatarBusy(false);
     }
-
-    await refreshProfile();
-    setMessage(
-      isAr ? "تم تحديث الصورة الشخصية." : "Profile photo updated.",
-    );
   };
 
   const handleRemoveAvatar = async () => {
@@ -107,50 +121,55 @@ export default function ProfileEditScreen() {
     setAvatarBusy(true);
     setMessage("");
     setIsError(false);
-    const result = await removeAvatar(session.user.id);
-    setAvatarBusy(false);
-    if (result.error) {
+    try {
+      const result = await removeAvatar(session.user.id);
+      if (result.error) {
+        setIsError(true);
+        setMessage(result.error);
+        return;
+      }
+      await refreshProfile();
+      setMessage(isAr ? "تمت إزالة الصورة الشخصية." : "Profile photo removed.");
+    } catch {
       setIsError(true);
-      setMessage(result.error);
-      return;
+      setMessage(isAr ? "تعذر إزالة الصورة. حاول مرة أخرى." : "Could not remove the photo. Please try again.");
+    } finally {
+      setAvatarBusy(false);
     }
-    await refreshProfile();
-    setMessage(isAr ? "تمت إزالة الصورة الشخصية." : "Profile photo removed.");
   };
 
   const save = async () => {
+    if (!canSave || !session?.user) return;
     setMessage("");
     setIsError(false);
-    if (
-      !session?.user ||
-      !validateDisplayName(displayName) ||
-      !validateUsername(username) ||
-      !timezone.trim()
-    ) {
+    setLoading(true);
+    try {
+      const result = await updateProfile(session.user.id, {
+        displayName: normalizedName,
+        username: normalizedUsername,
+        timezone: timezone.trim(),
+      });
+      if (result.error) {
+        setIsError(true);
+        setMessage(result.error);
+        return;
+      }
+
+      await refreshProfile();
+      setDisplayName(result.data.displayName);
+      setUsername(result.data.username);
+      setTimezone(result.data.timezone);
+      setMessage(isAr ? "تم تحديث ملفك الشخصي بنجاح." : "Profile updated successfully.");
+    } catch {
       setIsError(true);
       setMessage(
         isAr
-          ? "تحقّق من الاسم الظاهر، اسم المستخدم، والمنطقة الزمنية."
-          : "Check your display name, username, and timezone.",
+          ? "تعذر حفظ التغييرات. تحقق من اتصالك وحاول مرة أخرى."
+          : "Could not save your changes. Check your connection and try again.",
       );
-      return;
+    } finally {
+      setLoading(false);
     }
-    setLoading(true);
-    const result = await updateProfile(session.user.id, {
-      displayName,
-      username,
-      timezone,
-    });
-    setLoading(false);
-    if (result.error) {
-      setIsError(true);
-      setMessage(result.error);
-      return;
-    }
-    await refreshProfile();
-    setMessage(
-      isAr ? "تم تحديث ملفك الشخصي بنجاح." : "Profile updated successfully.",
-    );
   };
 
   return (
@@ -177,14 +196,11 @@ export default function ProfileEditScreen() {
               <SecondaryButton
                 title={
                   avatarBusy
-                    ? isAr
-                      ? "جارٍ الرفع…"
-                      : "Uploading…"
-                    : isAr
-                      ? "تغيير الصورة"
-                      : "Change photo"
+                    ? isAr ? "جارٍ التحديث…" : "Updating…"
+                    : isAr ? "تغيير الصورة" : "Change photo"
                 }
                 loading={avatarBusy}
+                disabled={loading}
                 onPress={() => void handlePickAvatar()}
               />
             </View>
@@ -193,7 +209,7 @@ export default function ProfileEditScreen() {
                 <SecondaryButton
                   title={isAr ? "إزالة" : "Remove"}
                   tone="danger"
-                  disabled={avatarBusy}
+                  disabled={avatarBusy || loading}
                   onPress={() => void handleRemoveAvatar()}
                 />
               </View>
@@ -220,15 +236,37 @@ export default function ProfileEditScreen() {
           <TextInputField
             label={isAr ? "الاسم الظاهر" : "Display name"}
             value={displayName}
-            onChangeText={setDisplayName}
+            onChangeText={(value) => {
+              setDisplayName(value);
+              setMessage("");
+            }}
             placeholder={isAr ? "اسمك كما يظهر لأصدقائك" : "Your display name"}
+            autoCapitalize="words"
+            returnKeyType="next"
+            error={displayName.length > 0 && !nameValid
+              ? isAr ? "استخدم اسمًا من 2 إلى 80 حرفًا." : "Use 2–80 characters for your name."
+              : undefined}
           />
           <TextInputField
             label={isAr ? "اسم المستخدم" : "Username"}
             value={username}
-            onChangeText={setUsername}
+            onChangeText={(value) => {
+              setUsername(value);
+              setMessage("");
+            }}
             placeholder="yourname"
             autoCapitalize="none"
+            autoCorrect={false}
+            spellCheck={false}
+            returnKeyType="done"
+            helperText={
+              isAr
+                ? "يظهر للأصدقاء بصيغة @username. من 3 إلى 24 حرفًا، ويبدأ بحرف إنجليزي. يجب أن يكون فريدًا."
+                : "Shown to friends as @username. 3–24 characters, starts with a letter, and must be unique."
+            }
+            error={username.length > 0 && !usernameValid
+              ? isAr ? "استخدم 3–24 حرفًا إنجليزيًا أو رقمًا أو _، وابدأ بحرف." : "Use 3–24 letters, numbers, or underscores; start with a letter."
+              : undefined}
           />
           <View style={{ gap: spacing.sm }}>
             <Text
@@ -268,18 +306,16 @@ export default function ProfileEditScreen() {
           <PrimaryButton
             title={
               loading
-                ? isAr
-                  ? "جارٍ الحفظ…"
-                  : "Saving…"
-                : isAr
-                  ? "حفظ التغييرات"
-                  : "Save changes"
+                ? isAr ? "جارٍ الحفظ…" : "Saving…"
+                : isAr ? "حفظ التغييرات" : "Save changes"
             }
             loading={loading}
+            disabled={!canSave}
             onPress={() => void save()}
           />
           <SecondaryButton
             title={isAr ? "إلغاء" : "Cancel"}
+            disabled={loading}
             onPress={() => router.back()}
           />
         </View>
