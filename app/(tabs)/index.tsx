@@ -132,10 +132,6 @@ export default function HomeScreen() {
   };
 
   const displayName = profile?.displayName ?? (isAr ? "صديق وِرد" : "Reader");
-  const { gregorian: gregorianDateLabel, hijri: hijriDateLabel } = useMemo(
-    () => formatHeaderDates(currentDate, language),
-    [currentDate, language],
-  );
   const stats = dashboard?.stats;
   const weekDays = stats?.weekDays ?? [];
 
@@ -193,6 +189,29 @@ export default function HomeScreen() {
               >
                 {displayName}
               </Text>
+              <View style={{ gap: 1 }}>
+                <Text
+                  style={[
+                    typography.caption,
+                    { color: colors.primaryText, textAlign, writingDirection },
+                  ]}
+                >
+                  {new Intl.DateTimeFormat(language === "ar" ? "ar" : "en", {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  }).format(currentDate)}
+                </Text>
+                <Text
+                  style={[
+                    typography.tabLabel,
+                    { color: colors.textSecondary, textAlign, writingDirection },
+                  ]}
+                >
+                  {formatHeaderDates(currentDate, language).hijri} {isAr ? "هـ" : "AH"}
+                </Text>
+              </View>
             </View>
           </View>
           <IconButton
@@ -203,26 +222,6 @@ export default function HomeScreen() {
         </View>
 
         <View style={{ gap: spacing.xs + 2 }}>
-          <View style={{ gap: 2 }}>
-            <Text
-              style={[
-                typography.label,
-                { color: colors.primaryText, textAlign, writingDirection },
-              ]}
-            >
-              {gregorianDateLabel}
-            </Text>
-            {hijriDateLabel ? (
-              <Text
-                style={[
-                  typography.caption,
-                  { color: colors.textSecondary, textAlign, writingDirection },
-                ]}
-              >
-                {hijriDateLabel} {isAr ? "هـ" : "AH"}
-              </Text>
-            ) : null}
-          </View>
           <Text
             style={[
               typography.display,
