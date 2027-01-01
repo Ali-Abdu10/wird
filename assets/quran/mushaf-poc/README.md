@@ -79,8 +79,9 @@ pages share one font or one metric table.
 
 ## Current scope and limitations
 
-- Pages 1–3 are the current validation targets; extraction is parameterized for
-  any page from 1 to 604 when its matching font is present.
+- The preview reader supports pages 1–604. The UI loads the selected page, its
+  metrics, and only the selected page plus adjacent page fonts by page number.
+  The Metro asset registry keeps every font and JSON path explicit.
 - The existing production Quran reader remains unchanged.
 - No 604-font bundle is added to the application.
 - Structural and cmap/advance checks do not prove that each glyph's visual shape
