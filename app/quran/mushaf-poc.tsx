@@ -74,7 +74,7 @@ function MushafPagePreview() {
   const selectedPage = PREVIEW_PAGES[selectedPageIndex];
 
   const onViewableItemsChanged = useCallback(
-    ({ viewableItems }: { viewableItems: Array<{ isViewable: boolean; index: number | null }> }) => {
+    ({ viewableItems }: { viewableItems: Array<{ isViewable: boolean; index?: number | null }> }) => {
       const visiblePage = viewableItems.find(
         (item) => item.isViewable && typeof item.index === "number",
       );
