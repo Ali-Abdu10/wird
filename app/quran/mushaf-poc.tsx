@@ -10,7 +10,6 @@ import {
   View,
   useWindowDimensions,
   type ListRenderItemInfo,
-  type ViewToken,
 } from "react-native";
 
 import { AuthGuard } from "@/components/auth-guard";
@@ -75,7 +74,7 @@ function MushafPagePreview() {
   const selectedPage = PREVIEW_PAGES[selectedPageIndex];
 
   const onViewableItemsChanged = useCallback(
-    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
+    ({ viewableItems }: { viewableItems: Array<{ isViewable: boolean; index: number | null }> }) => {
       const visiblePage = viewableItems.find(
         (item) => item.isViewable && typeof item.index === "number",
       );
