@@ -49,5 +49,5 @@ export default function TabLayout() {
   if (status === "loading") return null;
   if (status !== "authenticated") return <Redirect href="/(auth)/welcome" />;
 
-  return <BottomNavigation items={items} hiddenRoutes={["profile-edit"]} />;
+  return <BottomNavigation items={items} />;
 }
