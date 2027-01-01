@@ -4,16 +4,15 @@ import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
-  FlatList,
   Pressable,
   Text,
   View,
   useWindowDimensions,
-  type ListRenderItemInfo,
 } from "react-native";
 
 import { AuthGuard } from "@/components/auth-guard";
 import { MushafPageLines } from "@/components/quran/mushaf-page-lines";
+import { MushafPager } from "@/components/quran/mushaf-pager";
 import { useColors } from "@/hooks/use-colors";
 import { useLocalization } from "@/lib/localization-provider";
 import { spacing, typography } from "@/theme";
@@ -26,7 +25,6 @@ import pageTwo from "../../assets/quran/mushaf-poc/page-2.json";
 import pageThree from "../../assets/quran/mushaf-poc/page-3.json";
 
 const PAGE_HEIGHT_RATIO = 1.42;
-const VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 65 };
 
 const PREVIEW_PAGES = [
   {
@@ -52,10 +50,6 @@ const PREVIEW_PAGES = [
   },
 ] as const;
 
-// Keep the Mushaf reading order fixed: page 1 starts on the right,
-// regardless of the app's interface language.
-const PAGES_IN_READING_LAYOUT = [...PREVIEW_PAGES].reverse();
-
 function MushafPagePreview() {
   const colors = useColors();
   const { language, isRTL } = useLocalization();
@@ -77,99 +71,90 @@ function MushafPagePreview() {
   const textWidth = pageWidth - 16 - (pageHorizontalPadding - 5) * 2;
   const selectedPage = PREVIEW_PAGES[selectedPageIndex];
 
-  const onViewableItemsChanged = useCallback(
-    ({ viewableItems }: { viewableItems: Array<{ isViewable: boolean; index?: number | null }> }) => {
-      const visiblePage = viewableItems.find(
-        (item) => item.isViewable && typeof item.index === "number",
-      );
-      if (typeof visiblePage?.index === "number") {
-        setSelectedPageIndex(PREVIEW_PAGES.length - 1 - visiblePage.index);
-      }
-    },
-    [],
-  );
-
   const renderPage = useCallback(
-    ({ item }: ListRenderItemInfo<(typeof PREVIEW_PAGES)[number]>) => (
-      <View
-        style={{
-          width,
-          minHeight: Math.max(height - 76, pageHeight + spacing.xxl * 2),
-          alignItems: "center",
-          justifyContent: "center",
-          paddingHorizontal: spacing.md,
-          paddingVertical: spacing.lg,
-        }}
-      >
+    (index: number) => {
+      const item = PREVIEW_PAGES[index];
+      return (
         <View
-          testID={`mushaf-page-${item.pageNumber}`}
           style={{
-            width: pageWidth,
-            height: pageHeight,
-            padding: 5,
-            borderWidth: 2,
-            borderColor: "#B88950",
-            backgroundColor: "#FBFAF5",
-            shadowColor: "#000000",
-            shadowOpacity: 0.08,
-            shadowRadius: 14,
-            shadowOffset: { width: 0, height: 5 },
-            elevation: 3,
+            width,
+            minHeight: Math.max(height - 76, pageHeight + spacing.xxl * 2),
+            alignItems: "center",
+            justifyContent: "center",
+            paddingHorizontal: spacing.md,
+            paddingVertical: spacing.lg,
           }}
         >
           <View
+            testID={`mushaf-page-${item.pageNumber}`}
             style={{
-              flex: 1,
-              borderWidth: 1,
-              borderColor: "#D8C7A9",
-              paddingHorizontal: pageHorizontalPadding - 5,
-              paddingVertical: pageHeight * 0.065,
-              justifyContent: "space-evenly",
-              overflow: "hidden",
+              width: pageWidth,
+              height: pageHeight,
+              padding: 5,
+              borderWidth: 2,
+              borderColor: "#B88950",
+              backgroundColor: "#FBFAF5",
+              shadowColor: "#000000",
+              shadowOpacity: 0.08,
+              shadowRadius: 14,
+              shadowOffset: { width: 0, height: 5 },
+              elevation: 3,
             }}
           >
-            <MushafPageLines
-              lines={item.data.lines}
-              metrics={item.metrics}
-              width={textWidth}
-              fontFamily={item.fontFamily}
-              color="#1F1F1F"
-              renderSurahName={() => (
-                <View style={{ alignItems: "center", justifyContent: "center" }}>
+            <View
+              style={{
+                flex: 1,
+                borderWidth: 1,
+                borderColor: "#D8C7A9",
+                paddingHorizontal: pageHorizontalPadding - 5,
+                paddingVertical: pageHeight * 0.065,
+                justifyContent: "space-evenly",
+                overflow: "hidden",
+              }}
+            >
+              <MushafPageLines
+                lines={item.data.lines}
+                metrics={item.metrics}
+                width={textWidth}
+                fontFamily={item.fontFamily}
+                color="#1F1F1F"
+                renderSurahName={() => (
+                  <View style={{ alignItems: "center", justifyContent: "center" }}>
+                    <Text
+                      style={{
+                        color: "#263B31",
+                        fontSize: Math.min(24, pageWidth * 0.055),
+                        fontWeight: "700",
+                        textAlign: "center",
+                      }}
+                    >
+                      {item.surahName
+                        ? isAr
+                          ? item.surahName.ar
+                          : item.surahName.en
+                        : ""}
+                    </Text>
+                  </View>
+                )}
+                renderBasmallah={() => (
                   <Text
                     style={{
                       color: "#263B31",
-                      fontSize: Math.min(24, pageWidth * 0.055),
-                      fontWeight: "700",
+                      fontSize: Math.min(19, pageWidth * 0.043),
+                      fontWeight: "600",
                       textAlign: "center",
+                      writingDirection: "rtl",
                     }}
                   >
-                    {item.surahName
-                      ? isAr
-                        ? item.surahName.ar
-                        : item.surahName.en
-                      : ""}
+                    بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
                   </Text>
-                </View>
-              )}
-              renderBasmallah={() => (
-                <Text
-                  style={{
-                    color: "#263B31",
-                    fontSize: Math.min(19, pageWidth * 0.043),
-                    fontWeight: "600",
-                    textAlign: "center",
-                    writingDirection: "rtl",
-                  }}
-                >
-                  بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
-                </Text>
-              )}
-            />
+                )}
+              />
+            </View>
           </View>
         </View>
-      </View>
-    ),
+      );
+    },
     [height, isAr, pageHeight, pageHorizontalPadding, pageWidth, textWidth, width],
   );
 
@@ -270,26 +255,11 @@ function MushafPagePreview() {
           </Text>
         </View>
       ) : (
-        <FlatList
-          data={PAGES_IN_READING_LAYOUT}
-          keyExtractor={(item) => String(item.pageNumber)}
-          renderItem={renderPage}
-          horizontal
-          pagingEnabled
-          initialScrollIndex={PAGES_IN_READING_LAYOUT.length - 1}
-          showsHorizontalScrollIndicator={false}
-          bounces={false}
-          overScrollMode="never"
-          decelerationRate="fast"
-          viewabilityConfig={VIEWABILITY_CONFIG}
-          onViewableItemsChanged={onViewableItemsChanged}
-          initialNumToRender={3}
-          windowSize={3}
-          getItemLayout={(_, index) => ({
-            length: width,
-            offset: width * index,
-            index,
-          })}
+        <MushafPager
+          pageCount={PREVIEW_PAGES.length}
+          selectedIndex={selectedPageIndex}
+          onSelectedIndexChange={setSelectedPageIndex}
+          renderPage={renderPage}
         />
       )}
     </View>
