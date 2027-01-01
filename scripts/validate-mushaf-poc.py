@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "assets/quran/mushaf-poc"
 DB_PATH = BASE / "layout/qpc-v1-15-lines.db"
 GLYPH_PATH = BASE / "script/qpc-v1-glyph-codes-wbw.json"
+SPACE_ADVANCE_FALLBACK_DENOMINATOR = 25
 
 
 def require(condition: bool, message: str) -> None:
@@ -208,7 +209,7 @@ def validate_page(page_number: int, source_glyphs: dict[int, dict[str, str]]) ->
             f"{metrics_path.name} unitsPerEm differs from font")
     require(set(metrics.get("advances", {})) == {f"{cp:04X}" for cp in used_codepoints},
             f"{metrics_path.name} advance keys do not exactly match page codepoints")
-    actual_advances, actual_space = read_advances(font_path, cmap, set(used_codepoints) | {0x20})
+    actual_advances, actual_space = read_advances(font_path, cmap, set(used_codepoints))
     require(metrics.get("spaceAdvance") == actual_space,
             f"{metrics_path.name} spaceAdvance differs from font")
     for cp in used_codepoints:
@@ -237,12 +238,32 @@ def read_advances(font_path: Path, cmap: dict[int, int], codepoints: set[int]):
     hhea = _font_table_offset(font_path, "hhea")
     hmtx = _font_table_offset(font_path, "hmtx")
     metric_count = read_u16(data, hhea + 34)
-    result = {}
-    for cp in codepoints:
+
+    def advance(cp: int) -> int:
         require(cp in cmap, f"{font_path.name} has no cmap entry for U+{cp:04X}")
         glyph_id = min(cmap[cp], metric_count - 1)
-        result[cp] = read_u16(data, hmtx + glyph_id * 4)
-    return result, result[0x20]
+        return read_u16(data, hmtx + glyph_id * 4)
+
+    result = {cp: advance(cp) for cp in codepoints}
+    if 0x20 in cmap:
+        space_advance = advance(0x20)
+    else:
+        units_per_em = read_u16(data, _font_table_offset(font_path, "head") + 18)
+        require(units_per_em > 0, f"{font_path.name} has invalid unitsPerEm")
+        space_advance = max(1, units_per_em // SPACE_ADVANCE_FALLBACK_DENOMINATOR)
+    return result, space_advance
+
+
+def read_font_metrics(font_path: Path, codepoints: set[int]) -> dict:
+    cmap, _ = font_character_map(font_path)
+    advances, space_advance = read_advances(font_path, cmap, codepoints)
+    data = font_path.read_bytes()
+    units_per_em = read_u16(data, _font_table_offset(font_path, "head") + 18)
+    return {
+        "unitsPerEm": units_per_em,
+        "spaceAdvance": space_advance,
+        "advances": {f"{cp:04X}": advances[cp] for cp in sorted(codepoints)},
+    }
 
 
 def main() -> None:

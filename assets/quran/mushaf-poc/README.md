@@ -51,7 +51,18 @@ python scripts/validate-mushaf-poc.py 1 2 3
 The audit checks the exact SQLite line metadata and word-ID ranges, source glyph
 identity/order, unique word IDs and locations, page-specific font cmap coverage,
 distinct glyph IDs for used codepoints, and exact advance-width metrics read from
-the matching TTF.
+the matching TTF. `spaceAdvance` uses the TTF's U+0020 advance when it is mapped;
+when a page font omits U+0020, extraction and validation use the shared fallback
+`floor(unitsPerEm / 25)` (about 4% em) for the layout-only gap between whole-word
+glyphs. This does not add U+0020 to the used-codepoint set or weaken cmap checks
+for any glyph text.
+
+Run the regression test for extraction and validation with a font that omits
+U+0020:
+
+```bash
+python tests/test_mushaf_poc.py
+```
 
 ## Rendering rule
 

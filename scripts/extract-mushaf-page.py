@@ -13,7 +13,6 @@ from __future__ import annotations
 import argparse
 import json
 import sqlite3
-import struct
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 
@@ -31,30 +30,7 @@ def font_metrics(font_path: Path, codepoints: list[int]) -> dict:
     validator = module_from_spec(spec)
     assert spec.loader is not None
     spec.loader.exec_module(validator)
-    cmap, _ = validator.font_character_map(font_path)
-
-    data = font_path.read_bytes()
-    tables = {}
-    for index in range(struct.unpack_from(">H", data, 4)[0]):
-        offset = 12 + index * 16
-        tables[data[offset:offset + 4].decode("ascii")] = struct.unpack_from(
-            ">I", data, offset + 8
-        )[0]
-    metric_count = struct.unpack_from(">H", data, tables["hhea"] + 34)[0]
-
-    def advance(codepoint: int) -> int:
-        if codepoint not in cmap:
-            raise SystemExit(
-                f"{font_path.name} has no cmap entry for U+{codepoint:04X}"
-            )
-        glyph_id = min(cmap[codepoint], metric_count - 1)
-        return struct.unpack_from(">H", data, tables["hmtx"] + glyph_id * 4)[0]
-
-    return {
-        "unitsPerEm": struct.unpack_from(">H", data, tables["head"] + 18)[0],
-        "spaceAdvance": advance(0x20),
-        "advances": {f"{cp:04X}": advance(cp) for cp in codepoints},
-    }
+    return validator.read_font_metrics(font_path, set(codepoints))
 
 
 def read_source_glyphs() -> dict[int, dict[str, str]]:
