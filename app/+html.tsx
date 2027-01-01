@@ -12,6 +12,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="WIRD" />
         <link rel="manifest" href="/manifest.webmanifest" />
+        <script src="/register-sw.js" defer />
         <link rel="apple-touch-icon" href="/icons/icon-1024.png" />
         <ScrollViewStyleReset />
       </head>
