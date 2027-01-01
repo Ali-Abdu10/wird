@@ -272,7 +272,7 @@ function MushafPagePreview() {
           renderItem={renderPage}
           horizontal
           pagingEnabled
-          inverted={isRTL}
+          inverted
           showsHorizontalScrollIndicator={false}
           bounces={false}
           overScrollMode="never"
