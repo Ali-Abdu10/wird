@@ -1,0 +1,759 @@
+{
+  "source": "QUL KFGQPC V1 layout (1405H print) + QPC V1 Glyphs WBW",
+  "page": 516,
+  "linesPerPage": 15,
+  "fontAsset": "./fonts/p516.ttf",
+  "lineCount": 15,
+  "lines": [
+    {
+      "lineNumber": 1,
+      "type": "ayah",
+      "centered": false,
+      "surahNumber": "",
+      "firstWordId": 71127,
+      "lastWordId": 71137,
+      "glyphs": [
+        {
+          "location": "49:5:1",
+          "text": "ﭑ"
+        },
+        {
+          "location": "49:5:2",
+          "text": "ﭒ"
+        },
+        {
+          "location": "49:5:3",
+          "text": "ﭓ"
+        },
+        {
+          "location": "49:5:4",
+          "text": "ﭔ"
+        },
+        {
+          "location": "49:5:5",
+          "text": "ﭕ"
+        },
+        {
+          "location": "49:5:6",
+          "text": "ﭖ"
+        },
+        {
+          "location": "49:5:7",
+          "text": "ﭗ"
+        },
+        {
+          "location": "49:5:8",
+          "text": "ﭘ"
+        },
+        {
+          "location": "49:5:9",
+          "text": "ﭙﭚ"
+        },
+        {
+          "location": "49:5:10",
+          "text": "ﭛ"
+        },
+        {
+          "location": "49:5:11",
+          "text": "ﭜ"
+        }
+      ]
+    },
+    {
+      "lineNumber": 2,
+      "type": "ayah",
+      "centered": false,
+      "surahNumber": "",
+      "firstWordId": 71138,
+      "lastWordId": 71147,
+      "glyphs": [
+        {
+          "location": "49:5:12",
+          "text": "ﭝ"
+        },
+        {
+          "location": "49:5:13",
+          "text": "ﭞ"
+        },
+        {
+          "location": "49:6:1",
+          "text": "ﭟ"
+        },
+        {
+          "location": "49:6:2",
+          "text": "ﭠ"
+        },
+        {
+          "location": "49:6:3",
+          "text": "ﭡ"
+        },
+        {
+          "location": "49:6:4",
+          "text": "ﭢ"
+        },
+        {
+          "location": "49:6:5",
+          "text": "ﭣ"
+        },
+        {
+          "location": "49:6:6",
+          "text": "ﭤ"
+        },
+        {
+          "location": "49:6:7",
+          "text": "ﭥ"
+        },
+        {
+          "location": "49:6:8",
+          "text": "ﭦ"
+        }
+      ]
+    },
+    {
+      "lineNumber": 3,
+      "type": "ayah",
+      "centered": false,
+      "surahNumber": "",
+      "firstWordId": 71148,
+      "lastWordId": 71157,
+      "glyphs": [
+        {
+          "location": "49:6:9",
+          "text": "ﭧ"
+        },
+        {
+          "location": "49:6:10",
+          "text": "ﭨ"
+        },
+        {
+          "location": "49:6:11",
+          "text": "ﭩ"
+        },
+        {
+          "location": "49:6:12",
+          "text": "ﭪ"
+        },
+        {
+          "location": "49:6:13",
+          "text": "ﭫ"
+        },
+        {
+          "location": "49:6:14",
+          "text": "ﭬ"
+        },
+        {
+          "location": "49:6:15",
+          "text": "ﭭ"
+        },
+        {
+          "location": "49:6:16",
+          "text": "ﭮ"
+        },
+        {
+          "location": "49:6:17",
+          "text": "ﭯ"
+        },
+        {
+          "location": "49:6:18",
+          "text": "ﭰ"
+        }
+      ]
+    },
+    {
+      "lineNumber": 4,
+      "type": "ayah",
+      "centered": false,
+      "surahNumber": "",
+      "firstWordId": 71158,
+      "lastWordId": 71169,
+      "glyphs": [
+        {
+          "location": "49:7:1",
+          "text": "ﭱ"
+        },
+        {
+          "location": "49:7:2",
+          "text": "ﭲ"
+        },
+        {
+          "location": "49:7:3",
+          "text": "ﭳ"
+        },
+        {
+          "location": "49:7:4",
+          "text": "ﭴ"
+        },
+        {
+          "location": "49:7:5",
+          "text": "ﭵﭶ"
+        },
+        {
+          "location": "49:7:6",
+          "text": "ﭷ"
+        },
+        {
+          "location": "49:7:7",
+          "text": "ﭸ"
+        },
+        {
+          "location": "49:7:8",
+          "text": "ﭹ"
+        },
+        {
+          "location": "49:7:9",
+          "text": "ﭺ"
+        },
+        {
+          "location": "49:7:10",
+          "text": "ﭻ"
+        },
+        {
+          "location": "49:7:11",
+          "text": "ﭼ"
+        },
+        {
+          "location": "49:7:12",
+          "text": "ﭽ"
+        }
+      ]
+    },
+    {
+      "lineNumber": 5,
+      "type": "ayah",
+      "centered": false,
+      "surahNumber": "",
+      "firstWordId": 71170,
+      "lastWordId": 71179,
+      "glyphs": [
+        {
+          "location": "49:7:13",
+          "text": "ﭾ"
+        },
+        {
+          "location": "49:7:14",
+          "text": "ﭿ"
+        },
+        {
+          "location": "49:7:15",
+          "text": "ﮀ"
+        },
+        {
+          "location": "49:7:16",
+          "text": "ﮁ"
+        },
+        {
+          "location": "49:7:17",
+          "text": "ﮂ"
+        },
+        {
+          "location": "49:7:18",
+          "text": "ﮃ"
+        },
+        {
+          "location": "49:7:19",
+          "text": "ﮄ"
+        },
+        {
+          "location": "49:7:20",
+          "text": "ﮅ"
+        },
+        {
+          "location": "49:7:21",
+          "text": "ﮆ"
+        },
+        {
+          "location": "49:7:22",
+          "text": "ﮇ"
+        }
+      ]
+    },
+    {
+      "lineNumber": 6,
+      "type": "ayah",
+      "centered": false,
+      "surahNumber": "",
+      "firstWordId": 71180,
+      "lastWordId": 71186,
+      "glyphs": [
+        {
+          "location": "49:7:23",
+          "text": "ﮈ"
+        },
+        {
+          "location": "49:7:24",
+          "text": "ﮉ"
+        },
+        {
+          "location": "49:7:25",
+          "text": "ﮊﮋ"
+        },
+        {
+          "location": "49:7:26",
+          "text": "ﮌ"
+        },
+        {
+          "location": "49:7:27",
+          "text": "ﮍ"
+        },
+        {
+          "location": "49:7:28",
+          "text": "ﮎ"
+        },
+        {
+          "location": "49:7:29",
+          "text": "ﮏ"
+        }
+      ]
+    },
+    {
+      "lineNumber": 7,
+      "type": "ayah",
+      "centered": false,
+      "surahNumber": "",
+      "firstWordId": 71187,
+      "lastWordId": 71196,
+      "glyphs": [
+        {
+          "location": "49:8:1",
+          "text": "ﮐ"
+        },
+        {
+          "location": "49:8:2",
+          "text": "ﮑ"
+        },
+        {
+          "location": "49:8:3",
+          "text": "ﮒ"
+        },
+        {
+          "location": "49:8:4",
+          "text": "ﮓﮔ"
+        },
+        {
+          "location": "49:8:5",
+          "text": "ﮕ"
+        },
+        {
+          "location": "49:8:6",
+          "text": "ﮖ"
+        },
+        {
+          "location": "49:8:7",
+          "text": "ﮗ"
+        },
+        {
+          "location": "49:8:8",
+          "text": "ﮘ"
+        },
+        {
+          "location": "49:9:1",
+          "text": "ﮙ"
+        },
+        {
+          "location": "49:9:2",
+          "text": "ﮚ"
+        }
+      ]
+    },
+    {
+      "lineNumber": 8,
+      "type": "ayah",
+      "centered": false,
+      "surahNumber": "",
+      "firstWordId": 71197,
+      "lastWordId": 71204,
+      "glyphs": [
+        {
+          "location": "49:9:3",
+          "text": "ﮛ"
+        },
+        {
+          "location": "49:9:4",
+          "text": "ﮜ"
+        },
+        {
+          "location": "49:9:5",
+          "text": "ﮝ"
+        },
+        {
+          "location": "49:9:6",
+          "text": "ﮞ"
+        },
+        {
+          "location": "49:9:7",
+          "text": "ﮟﮠ"
+        },
+        {
+          "location": "49:9:8",
+          "text": "ﮡ"
+        },
+        {
+          "location": "49:9:9",
+          "text": "ﮢ"
+        },
+        {
+          "location": "49:9:10",
+          "text": "ﮣ"
+        }
+      ]
+    },
+    {
+      "lineNumber": 9,
+      "type": "ayah",
+      "centered": false,
+      "surahNumber": "",
+      "firstWordId": 71205,
+      "lastWordId": 71216,
+      "glyphs": [
+        {
+          "location": "49:9:11",
+          "text": "ﮤ"
+        },
+        {
+          "location": "49:9:12",
+          "text": "ﮥ"
+        },
+        {
+          "location": "49:9:13",
+          "text": "ﮦ"
+        },
+        {
+          "location": "49:9:14",
+          "text": "ﮧ"
+        },
+        {
+          "location": "49:9:15",
+          "text": "ﮨ"
+        },
+        {
+          "location": "49:9:16",
+          "text": "ﮩ"
+        },
+        {
+          "location": "49:9:17",
+          "text": "ﮪ"
+        },
+        {
+          "location": "49:9:18",
+          "text": "ﮫ"
+        },
+        {
+          "location": "49:9:19",
+          "text": "ﮬ"
+        },
+        {
+          "location": "49:9:20",
+          "text": "ﮭﮮ"
+        },
+        {
+          "location": "49:9:21",
+          "text": "ﮯ"
+        },
+        {
+          "location": "49:9:22",
+          "text": "ﮰ"
+        }
+      ]
+    },
+    {
+      "lineNumber": 10,
+      "type": "ayah",
+      "centered": false,
+      "surahNumber": "",
+      "firstWordId": 71217,
+      "lastWordId": 71224,
+      "glyphs": [
+        {
+          "location": "49:9:23",
+          "text": "ﮱ"
+        },
+        {
+          "location": "49:9:24",
+          "text": "ﯓ"
+        },
+        {
+          "location": "49:9:25",
+          "text": "ﯔ"
+        },
+        {
+          "location": "49:9:26",
+          "text": "ﯕﯖ"
+        },
+        {
+          "location": "49:9:27",
+          "text": "ﯗ"
+        },
+        {
+          "location": "49:9:28",
+          "text": "ﯘ"
+        },
+        {
+          "location": "49:9:29",
+          "text": "ﯙ"
+        },
+        {
+          "location": "49:9:30",
+          "text": "ﯚ"
+        }
+      ]
+    },
+    {
+      "lineNumber": 11,
+      "type": "ayah",
+      "centered": false,
+      "surahNumber": "",
+      "firstWordId": 71225,
+      "lastWordId": 71233,
+      "glyphs": [
+        {
+          "location": "49:9:31",
+          "text": "ﯛ"
+        },
+        {
+          "location": "49:10:1",
+          "text": "ﯜ"
+        },
+        {
+          "location": "49:10:2",
+          "text": "ﯝ"
+        },
+        {
+          "location": "49:10:3",
+          "text": "ﯞ"
+        },
+        {
+          "location": "49:10:4",
+          "text": "ﯟ"
+        },
+        {
+          "location": "49:10:5",
+          "text": "ﯠ"
+        },
+        {
+          "location": "49:10:6",
+          "text": "ﯡﯢ"
+        },
+        {
+          "location": "49:10:7",
+          "text": "ﯣ"
+        },
+        {
+          "location": "49:10:8",
+          "text": "ﯤ"
+        }
+      ]
+    },
+    {
+      "lineNumber": 12,
+      "type": "ayah",
+      "centered": false,
+      "surahNumber": "",
+      "firstWordId": 71234,
+      "lastWordId": 71244,
+      "glyphs": [
+        {
+          "location": "49:10:9",
+          "text": "ﯥ"
+        },
+        {
+          "location": "49:10:10",
+          "text": "ﯦ"
+        },
+        {
+          "location": "49:10:11",
+          "text": "ﯧ"
+        },
+        {
+          "location": "49:11:1",
+          "text": "ﯨ"
+        },
+        {
+          "location": "49:11:2",
+          "text": "ﯩ"
+        },
+        {
+          "location": "49:11:3",
+          "text": "ﯪ"
+        },
+        {
+          "location": "49:11:4",
+          "text": "ﯫ"
+        },
+        {
+          "location": "49:11:5",
+          "text": "ﯬ"
+        },
+        {
+          "location": "49:11:6",
+          "text": "ﯭ"
+        },
+        {
+          "location": "49:11:7",
+          "text": "ﯮ"
+        },
+        {
+          "location": "49:11:8",
+          "text": "ﯯ"
+        }
+      ]
+    },
+    {
+      "lineNumber": 13,
+      "type": "ayah",
+      "centered": false,
+      "surahNumber": "",
+      "firstWordId": 71245,
+      "lastWordId": 71257,
+      "glyphs": [
+        {
+          "location": "49:11:9",
+          "text": "ﯰ"
+        },
+        {
+          "location": "49:11:10",
+          "text": "ﯱ"
+        },
+        {
+          "location": "49:11:11",
+          "text": "ﯲ"
+        },
+        {
+          "location": "49:11:12",
+          "text": "ﯳ"
+        },
+        {
+          "location": "49:11:13",
+          "text": "ﯴ"
+        },
+        {
+          "location": "49:11:14",
+          "text": "ﯵ"
+        },
+        {
+          "location": "49:11:15",
+          "text": "ﯶ"
+        },
+        {
+          "location": "49:11:16",
+          "text": "ﯷ"
+        },
+        {
+          "location": "49:11:17",
+          "text": "ﯸ"
+        },
+        {
+          "location": "49:11:18",
+          "text": "ﯹ"
+        },
+        {
+          "location": "49:11:19",
+          "text": "ﯺ"
+        },
+        {
+          "location": "49:11:20",
+          "text": "ﯻ"
+        },
+        {
+          "location": "49:11:21",
+          "text": "ﯼ"
+        }
+      ]
+    },
+    {
+      "lineNumber": 14,
+      "type": "ayah",
+      "centered": false,
+      "surahNumber": "",
+      "firstWordId": 71258,
+      "lastWordId": 71266,
+      "glyphs": [
+        {
+          "location": "49:11:22",
+          "text": "ﯽﯾ"
+        },
+        {
+          "location": "49:11:23",
+          "text": "ﯿ"
+        },
+        {
+          "location": "49:11:24",
+          "text": "ﰀ"
+        },
+        {
+          "location": "49:11:25",
+          "text": "ﰁ"
+        },
+        {
+          "location": "49:11:26",
+          "text": "ﰂ"
+        },
+        {
+          "location": "49:11:27",
+          "text": "ﰃ"
+        },
+        {
+          "location": "49:11:28",
+          "text": "ﰄﰅ"
+        },
+        {
+          "location": "49:11:29",
+          "text": "ﰆ"
+        },
+        {
+          "location": "49:11:30",
+          "text": "ﰇ"
+        }
+      ]
+    },
+    {
+      "lineNumber": 15,
+      "type": "ayah",
+      "centered": false,
+      "surahNumber": "",
+      "firstWordId": 71267,
+      "lastWordId": 71276,
+      "glyphs": [
+        {
+          "location": "49:11:31",
+          "text": "ﰈ"
+        },
+        {
+          "location": "49:11:32",
+          "text": "ﰉ"
+        },
+        {
+          "location": "49:11:33",
+          "text": "ﰊﰋ"
+        },
+        {
+          "location": "49:11:34",
+          "text": "ﰌ"
+        },
+        {
+          "location": "49:11:35",
+          "text": "ﰍ"
+        },
+        {
+          "location": "49:11:36",
+          "text": "ﰎ"
+        },
+        {
+          "location": "49:11:37",
+          "text": "ﰏ"
+        },
+        {
+          "location": "49:11:38",
+          "text": "ﰐ"
+        },
+        {
+          "location": "49:11:39",
+          "text": "ﰑ"
+        },
+        {
+          "location": "49:11:40",
+          "text": "ﰒ"
+        }
+      ]
+    }
+  ]
+}
