@@ -1,10 +1,16 @@
 import { ScrollViewStyleReset } from "expo-router/html";
-import type { PropsWithChildren } from "react";
+import type { PropsWithChildren, ReactNode } from "react";
 
-export default function Root({ children }: PropsWithChildren) {
+type RootProps = PropsWithChildren<{
+  headNodes?: ReactNode;
+  bodyNodes?: ReactNode;
+}>;
+
+export default function Root({ children, headNodes, bodyNodes }: RootProps) {
   return (
     <html lang="en">
       <head>
+        {headNodes}
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
@@ -16,7 +22,10 @@ export default function Root({ children }: PropsWithChildren) {
         <link rel="apple-touch-icon" href="/icons/icon-1024.png" />
         <ScrollViewStyleReset />
       </head>
-      <body>{children}</body>
+      <body>
+        {bodyNodes}
+        {children}
+      </body>
     </html>
   );
 }
