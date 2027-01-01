@@ -19,6 +19,28 @@ export function clampPageIndex(index: number, pageCount: number) {
   return Math.max(0, Math.min(pageCount - 1, index));
 }
 
+/** Pages worth mounting: the one on screen and those one swipe away. */
+export function mountedPageIndices(selectedIndex: number, pageCount: number) {
+  return [selectedIndex - 1, selectedIndex, selectedIndex + 1].filter(
+    (index) => index >= 0 && index < pageCount,
+  );
+}
+
+/**
+ * Remembers where the strip was last sent, to tell a swipe (which animates
+ * itself) apart from a jump or resize (which must move the strip at once).
+ */
+export function createStripTracker(index: number) {
+  let last = { index, width: 0 };
+  return {
+    sentTo(nextIndex: number, width: number) {
+      last = { index: nextIndex, width };
+    },
+    needsMove: (nextIndex: number, width: number) =>
+      nextIndex !== last.index || width !== last.width,
+  };
+}
+
 /** Horizontal position of the whole page strip when `selectedIndex` is shown. */
 export function stripOffset(selectedIndex: number, pageWidth: number) {
   return selectedIndex * pageWidth;

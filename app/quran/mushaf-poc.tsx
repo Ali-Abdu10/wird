@@ -1,74 +1,28 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useFonts } from "expo-font";
 import { useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import quranData from "@/assets/quran/quran.json";
 import { AuthGuard } from "@/components/auth-guard";
-import { MushafPageLines } from "@/components/quran/mushaf-page-lines";
+import { mushafFonts } from "@/components/quran/mushaf-fonts";
+import { MushafPage } from "@/components/quran/mushaf-page";
 import { MushafPager } from "@/components/quran/mushaf-pager";
-import { SURAH_TITLE_FONT, SurahHeader } from "@/components/quran/surah-header";
+import { SURAH_TITLE_FONT } from "@/components/quran/surah-header";
 import { useLocalization } from "@/lib/localization-provider";
-import { layoutMushafPage, type MushafLine, type MushafFontMetrics } from "@/lib/quran/mushaf-layout";
 import {
   TOTAL_MUSHAF_PAGES,
-  getMushafFontAsset,
-  getMushafFontFamily,
-  getMushafFontMetrics,
   getMushafNeighborPageNumbers,
-  getMushafPage,
 } from "@/lib/quran/mushaf-assets";
 
-/** KFGQPC V1 Madani Mushaf: every page is a grid of 15 lines. */
-const GRID_ROWS = 15;
-/** Small margins so glyphs at the screen edge are never clipped. */
-const PAD_X = 6;
-const PAD_Y = 6;
 const HEADER_HEIGHT = 44;
+/** Fonts fetched ahead on each side of the page on screen. */
+const PRELOAD_RADIUS = 2;
 
 const PAGE_BACKGROUND = "#FBFAF5";
 const INK = "#1F1F1F";
 const ACCENT = "#263B31";
-
-const surahNames = quranData.surahs as Array<{ number: number; name: string }>;
-
-function surahTitleForPage(pageNumber: number, pageLines: MushafLine[]) {
-  if (pageNumber === 1) return "سُورَةُ الْفَاتِحَةِ";
-  if (pageNumber === 2) return "سُورَةُ الْبَقَرَةِ";
-  const surahLine = pageLines.find((line) => line.type === "surah_name") as
-    | (MushafLine & { surahNumber?: number })
-    | undefined;
-  if (!surahLine?.surahNumber) return null;
-  return surahNames.find((surah) => surah.number === surahLine.surahNumber)?.name ?? null;
-}
-
-/**
- * Narrows the text width until one line fits one grid row. The font size is
- * derived from the width by layoutMushafPage, so the same rule applies to
- * every page: a line is never taller than its row, and 15 rows fill the height.
- */
-function fitTextWidth(
-  lines: MushafLine[],
-  metrics: MushafFontMetrics,
-  maxWidth: number,
-  rowHeight: number,
-): number {
-  const fits = (width: number) =>
-    layoutMushafPage(lines, metrics, width).lineHeight <= rowHeight;
-  if (fits(maxWidth)) return maxWidth;
-  // The font size is capped, so the line height is not always proportional to
-  // the width. Bisection finds the widest width whose line fits its row.
-  let low = 0;
-  let high = maxWidth;
-  for (let step = 0; step < 40; step++) {
-    const middle = (low + high) / 2;
-    if (fits(middle)) low = middle;
-    else high = middle;
-  }
-  return low;
-}
 
 function MushafPagePreview() {
   const { language } = useLocalization();
@@ -80,17 +34,16 @@ function MushafPagePreview() {
   const [area, setArea] = useState<{ width: number; height: number } | null>(null);
 
   const selectedPageNumber = selectedPageIndex + 1;
-  const neighborFonts = getMushafNeighborPageNumbers(selectedPageNumber).reduce<Record<string, number>>(
-    (fonts, pageNumber) => {
-      fonts[getMushafFontFamily(pageNumber)] = getMushafFontAsset(pageNumber);
-      return fonts;
-    },
-    {},
-  );
+  // Only the title font is fixed; page fonts load as the reader reaches them.
   const [fontsLoaded, fontError] = useFonts({
-    ...neighborFonts,
     [SURAH_TITLE_FONT]: require("../../assets/fonts/Amiri_700Bold.ttf"),
   });
+
+  useEffect(() => {
+    for (const pageNumber of getMushafNeighborPageNumbers(selectedPageNumber, PRELOAD_RADIUS)) {
+      void mushafFonts.ensure(pageNumber);
+    }
+  }, [selectedPageNumber]);
 
   const setPageNumber = useCallback((pageNumber: number) => {
     const nextPage = Math.max(1, Math.min(TOTAL_MUSHAF_PAGES, Math.trunc(pageNumber)));
@@ -109,73 +62,11 @@ function MushafPagePreview() {
   }, [jumpText, setPageNumber]);
 
   const renderPage = useCallback(
-    (index: number) => {
-      if (!area) return null;
-      if (Math.abs(index - selectedPageIndex) > 1) return null;
-      const pageNumber = index + 1;
-      const item = getMushafPage(pageNumber);
-      const metrics = getMushafFontMetrics(pageNumber);
-      const rowHeight = (area.height - PAD_Y * 2) / GRID_ROWS;
-      const textWidth = fitTextWidth(
-        item.lines,
-        metrics,
-        area.width - PAD_X * 2,
-        rowHeight,
-      );
-      const frameHeight = rowHeight * GRID_ROWS;
-      const { lineHeight } = layoutMushafPage(item.lines, metrics, textWidth);
-      const surahTitle = surahTitleForPage(pageNumber, item.lines);
-
-      // The page frame is centered on screen. Pages with fewer than 15 lines
-      // (the opening pages) sit in the middle of the grid.
-      return (
-        <View
-          style={{
-            width: area.width,
-            height: area.height,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <View
-            testID={`mushaf-page-${pageNumber}`}
-            style={{
-              width: textWidth,
-              height: frameHeight,
-              justifyContent: item.lines.length >= GRID_ROWS ? "space-evenly" : "center",
-            }}
-          >
-            <MushafPageLines
-              lines={item.lines}
-              metrics={metrics}
-              width={textWidth}
-              fontFamily={getMushafFontFamily(pageNumber)}
-              color={INK}
-              renderSurahName={() =>
-                surahTitle ? (
-                  // The Mushaf page is Arabic in every interface language.
-                  <SurahHeader title={surahTitle} width={textWidth} height={lineHeight} />
-                ) : null
-              }
-              renderBasmallah={() => (
-                <Text
-                  style={{
-                    color: ACCENT,
-                    fontSize: Math.min(19, textWidth * 0.043),
-                    fontWeight: "600",
-                    textAlign: "center",
-                    writingDirection: "rtl",
-                  }}
-                >
-                  بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
-                </Text>
-              )}
-            />
-          </View>
-        </View>
-      );
-    },
-    [area, selectedPageIndex],
+    (index: number) =>
+      area ? (
+        <MushafPage pageNumber={index + 1} width={area.width} height={area.height} isAr={isAr} />
+      ) : null,
+    [area, isAr],
   );
 
   let body;

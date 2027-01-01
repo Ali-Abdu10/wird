@@ -1,7 +1,14 @@
 import { useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { Animated, Easing, PanResponder, Platform, View, type ViewStyle } from "react-native";
 
-import { dragOffset, pageAfterSwipe, pageSlot, stripOffset } from "../../lib/quran/mushaf-pager";
+import {
+  createStripTracker,
+  dragOffset,
+  mountedPageIndices,
+  pageAfterSwipe,
+  pageSlot,
+  stripOffset,
+} from "../../lib/quran/mushaf-pager";
 
 type Props = {
   pageCount: number;
@@ -26,12 +33,16 @@ export function MushafPager({ pageCount, selectedIndex, onSelectedIndexChange, r
   // which two separate values are only half updated.
   const [offset] = useState(() => new Animated.Value(0));
 
-  // Opening and resizing jump straight to the selected page.
+  // Where the strip was last sent, to tell a swipe apart from any other change.
+  const [tracker] = useState(() => createStripTracker(selectedIndex));
+
+  // Opening, resizing and jumping to a page move the strip at once. A swipe has
+  // already started its own animation, which must not be cut short.
   useLayoutEffect(() => {
+    if (!tracker.needsMove(selectedIndex, width)) return;
+    tracker.sentTo(selectedIndex, width);
     offset.setValue(stripOffset(selectedIndex, width));
-    // Page turns are animated by `settle`; this only reacts to size changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [width]);
+  }, [offset, selectedIndex, tracker, width]);
 
   const panResponder = useMemo(() => {
     const isHorizontal = (dx: number, dy: number) => Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy);
@@ -47,7 +58,10 @@ export function MushafPager({ pageCount, selectedIndex, onSelectedIndexChange, r
         easing: Easing.out(Easing.cubic),
         useNativeDriver: USE_NATIVE_DRIVER,
       }).start();
-      if (target !== selectedIndex) onSelectedIndexChange(target);
+      if (target !== selectedIndex) {
+        tracker.sentTo(target, width);
+        onSelectedIndexChange(target);
+      }
     };
 
     return PanResponder.create({
@@ -72,15 +86,7 @@ export function MushafPager({ pageCount, selectedIndex, onSelectedIndexChange, r
       },
       onPanResponderTerminate: () => settle(selectedIndex),
     });
-  }, [offset, onSelectedIndexChange, pageCount, selectedIndex, width]);
-
-  // Turning a page must not redraw the glyphs of every page, which stalls the
-  // animation. They are rebuilt only when the size or the renderer changes.
-  const pages = useMemo(
-    () =>
-      width > 0 ? Array.from({ length: pageCount }, (_, index) => renderPage(index)) : [],
-    [pageCount, renderPage, width],
-  );
+  }, [offset, onSelectedIndexChange, pageCount, selectedIndex, tracker, width]);
 
   return (
     <View
@@ -90,7 +96,8 @@ export function MushafPager({ pageCount, selectedIndex, onSelectedIndexChange, r
       style={[{ flex: 1, overflow: "hidden" }, webGestureStyle]}
     >
       <Animated.View style={{ flex: 1, transform: [{ translateX: offset }] }}>
-        {pages.map((page, index) => (
+        {/* Only nearby pages exist; memoized page content is not redrawn here. */}
+        {(width > 0 ? mountedPageIndices(selectedIndex, pageCount) : []).map((index) => (
           <View
             key={index}
             accessibilityElementsHidden={index !== selectedIndex}
@@ -109,7 +116,7 @@ export function MushafPager({ pageCount, selectedIndex, onSelectedIndexChange, r
               transform: [{ translateX: pageSlot(index, width) }],
             }}
           >
-            {page}
+            {renderPage(index)}
           </View>
         ))}
       </Animated.View>

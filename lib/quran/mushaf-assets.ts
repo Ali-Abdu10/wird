@@ -1869,7 +1869,9 @@ export function getMushafFontAsset(pageNumber: number) {
   return loaded;
 }
 
-export function getMushafNeighborPageNumbers(pageNumber: number) {
+export function getMushafNeighborPageNumbers(pageNumber: number, radius = 1) {
   const page = clampMushafPage(pageNumber);
-  return [page - 1, page, page + 1].filter((number) => number >= 1 && number <= TOTAL_MUSHAF_PAGES);
+  return Array.from({ length: 2 * radius + 1 }, (_, offset) => page - radius + offset).filter(
+    (number) => number >= 1 && number <= TOTAL_MUSHAF_PAGES,
+  );
 }
