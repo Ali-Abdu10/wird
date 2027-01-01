@@ -36,13 +36,6 @@ const SHOW_GREGORIAN_DATE_KEY = "wird.showGregorianDate";
 
 function formatHeaderDates(date: Date, language: "ar" | "en") {
   const locale = language === "ar" ? "ar" : "en";
-  const gregorian = new Intl.DateTimeFormat(locale, {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(date);
-
   let hijri = "";
   try {
     hijri = new Intl.DateTimeFormat(locale, {
@@ -64,7 +57,7 @@ function formatHeaderDates(date: Date, language: "ar" | "en") {
     }
   }
 
-  return { gregorian, hijri };
+  return { hijri };
 }
 
 export default function HomeScreen() {
