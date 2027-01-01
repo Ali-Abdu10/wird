@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AuthGuard } from "@/components/auth-guard";
 import { MushafPageLines } from "@/components/quran/mushaf-page-lines";
 import { MushafPager } from "@/components/quran/mushaf-pager";
+import { SURAH_TITLE_FONT, SurahHeader } from "@/components/quran/surah-header";
 import { useLocalization } from "@/lib/localization-provider";
 import { layoutMushafPage, type MushafLine, type MushafFontMetrics } from "@/lib/quran/mushaf-layout";
 
@@ -91,6 +92,7 @@ function MushafPagePreview() {
     MushafPageOne: require("../../assets/quran/mushaf-poc/fonts/p1.ttf"),
     MushafPageTwo: require("../../assets/quran/mushaf-poc/fonts/p2.ttf"),
     MushafPageThree: require("../../assets/quran/mushaf-poc/fonts/p3.ttf"),
+    [SURAH_TITLE_FONT]: require("../../assets/fonts/Amiri_700Bold.ttf"),
   });
 
   const selectedPage = PREVIEW_PAGES[selectedPageIndex];
@@ -107,6 +109,7 @@ function MushafPagePreview() {
         rowHeight,
       );
       const frameHeight = rowHeight * GRID_ROWS;
+      const { lineHeight } = layoutMushafPage(item.data.lines, item.metrics, textWidth);
 
       // The page frame is centered on screen. Pages with fewer than 15 lines
       // (the opening pages) sit in the middle of the grid.
@@ -133,20 +136,12 @@ function MushafPagePreview() {
               width={textWidth}
               fontFamily={item.fontFamily}
               color={INK}
-              renderSurahName={() => (
-                <View style={{ alignItems: "center", justifyContent: "center" }}>
-                  <Text
-                    style={{
-                      color: ACCENT,
-                      fontSize: Math.min(24, textWidth * 0.055),
-                      fontWeight: "700",
-                      textAlign: "center",
-                    }}
-                  >
-                    {item.surahName ? (isAr ? item.surahName.ar : item.surahName.en) : ""}
-                  </Text>
-                </View>
-              )}
+              renderSurahName={() =>
+                item.surahName ? (
+                  // The Mushaf page is Arabic in every interface language.
+                  <SurahHeader title={item.surahName.ar} width={textWidth} height={lineHeight} />
+                ) : null
+              }
               renderBasmallah={() => (
                 <Text
                   style={{
@@ -165,7 +160,7 @@ function MushafPagePreview() {
         </View>
       );
     },
-    [area, isAr],
+    [area],
   );
 
   let body;
