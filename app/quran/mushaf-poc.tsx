@@ -2,20 +2,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { useFonts } from "expo-font";
 import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  Text,
-  View,
-  useWindowDimensions,
-} from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AuthGuard } from "@/components/auth-guard";
 import { MushafPageLines } from "@/components/quran/mushaf-page-lines";
 import { MushafPager } from "@/components/quran/mushaf-pager";
-import { useColors } from "@/hooks/use-colors";
 import { useLocalization } from "@/lib/localization-provider";
-import { spacing, typography } from "@/theme";
+import { layoutMushafPage, type MushafLine, type MushafFontMetrics } from "@/lib/quran/mushaf-layout";
 
 import fontMetricsPageOne from "../../assets/quran/mushaf-poc/font-metrics-p1.json";
 import fontMetricsPageTwo from "../../assets/quran/mushaf-poc/font-metrics-p2.json";
@@ -24,7 +18,16 @@ import pageOne from "../../assets/quran/mushaf-poc/page-1.json";
 import pageTwo from "../../assets/quran/mushaf-poc/page-2.json";
 import pageThree from "../../assets/quran/mushaf-poc/page-3.json";
 
-const PAGE_HEIGHT_RATIO = 1.42;
+/** KFGQPC V1 Madani Mushaf: every page is a grid of 15 lines. */
+const GRID_ROWS = 15;
+/** Small margins so glyphs at the screen edge are never clipped. */
+const PAD_X = 6;
+const PAD_Y = 6;
+const HEADER_HEIGHT = 44;
+
+const PAGE_BACKGROUND = "#FBFAF5";
+const INK = "#1F1F1F";
+const ACCENT = "#263B31";
 
 const PREVIEW_PAGES = [
   {
@@ -50,13 +53,39 @@ const PREVIEW_PAGES = [
   },
 ] as const;
 
+/**
+ * Narrows the text width until one line fits one grid row. The font size is
+ * derived from the width by layoutMushafPage, so the same rule applies to
+ * every page: a line is never taller than its row, and 15 rows fill the height.
+ */
+function fitTextWidth(
+  lines: MushafLine[],
+  metrics: MushafFontMetrics,
+  maxWidth: number,
+  rowHeight: number,
+): number {
+  const fits = (width: number) =>
+    layoutMushafPage(lines, metrics, width).lineHeight <= rowHeight;
+  if (fits(maxWidth)) return maxWidth;
+  // The font size is capped, so the line height is not always proportional to
+  // the width. Bisection finds the widest width whose line fits its row.
+  let low = 0;
+  let high = maxWidth;
+  for (let step = 0; step < 40; step++) {
+    const middle = (low + high) / 2;
+    if (fits(middle)) low = middle;
+    else high = middle;
+  }
+  return low;
+}
+
 function MushafPagePreview() {
-  const colors = useColors();
-  const { language, isRTL } = useLocalization();
-  const router = useRouter();
-  const { width, height } = useWindowDimensions();
+  const { language } = useLocalization();
   const isAr = language === "ar";
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [selectedPageIndex, setSelectedPageIndex] = useState(0);
+  const [area, setArea] = useState<{ width: number; height: number } | null>(null);
 
   const [fontsLoaded, fontError] = useFonts({
     MushafPageOne: require("../../assets/quran/mushaf-poc/fonts/p1.ttf"),
@@ -64,111 +93,125 @@ function MushafPagePreview() {
     MushafPageThree: require("../../assets/quran/mushaf-poc/fonts/p3.ttf"),
   });
 
-  // Every item uses the same viewport and the same page frame dimensions.
-  const pageWidth = Math.max(280, Math.min(width - 32, 480));
-  const pageHeight = pageWidth * PAGE_HEIGHT_RATIO;
-  const pageHorizontalPadding = pageWidth * 0.075;
-  const textWidth = pageWidth - 16 - (pageHorizontalPadding - 5) * 2;
   const selectedPage = PREVIEW_PAGES[selectedPageIndex];
 
   const renderPage = useCallback(
     (index: number) => {
+      if (!area) return null;
       const item = PREVIEW_PAGES[index];
+      const rowHeight = (area.height - PAD_Y * 2) / GRID_ROWS;
+      const textWidth = fitTextWidth(
+        item.data.lines,
+        item.metrics,
+        area.width - PAD_X * 2,
+        rowHeight,
+      );
+      const frameHeight = rowHeight * GRID_ROWS;
+
+      // The page frame is centered on screen. Pages with fewer than 15 lines
+      // (the opening pages) sit in the middle of the grid.
       return (
         <View
           style={{
-            width,
-            minHeight: Math.max(height - 76, pageHeight + spacing.xxl * 2),
+            width: area.width,
+            height: area.height,
             alignItems: "center",
             justifyContent: "center",
-            paddingHorizontal: spacing.md,
-            paddingVertical: spacing.lg,
           }}
         >
           <View
             testID={`mushaf-page-${item.pageNumber}`}
             style={{
-              width: pageWidth,
-              height: pageHeight,
-              padding: 5,
-              borderWidth: 2,
-              borderColor: "#B88950",
-              backgroundColor: "#FBFAF5",
-              shadowColor: "#000000",
-              shadowOpacity: 0.08,
-              shadowRadius: 14,
-              shadowOffset: { width: 0, height: 5 },
-              elevation: 3,
+              width: textWidth,
+              height: frameHeight,
+              justifyContent: item.data.lines.length >= GRID_ROWS ? "space-evenly" : "center",
             }}
           >
-            <View
-              style={{
-                flex: 1,
-                borderWidth: 1,
-                borderColor: "#D8C7A9",
-                paddingHorizontal: pageHorizontalPadding - 5,
-                paddingVertical: pageHeight * 0.065,
-                justifyContent: "space-evenly",
-                overflow: "hidden",
-              }}
-            >
-              <MushafPageLines
-                lines={item.data.lines}
-                metrics={item.metrics}
-                width={textWidth}
-                fontFamily={item.fontFamily}
-                color="#1F1F1F"
-                renderSurahName={() => (
-                  <View style={{ alignItems: "center", justifyContent: "center" }}>
-                    <Text
-                      style={{
-                        color: "#263B31",
-                        fontSize: Math.min(24, pageWidth * 0.055),
-                        fontWeight: "700",
-                        textAlign: "center",
-                      }}
-                    >
-                      {item.surahName
-                        ? isAr
-                          ? item.surahName.ar
-                          : item.surahName.en
-                        : ""}
-                    </Text>
-                  </View>
-                )}
-                renderBasmallah={() => (
+            <MushafPageLines
+              lines={item.data.lines}
+              metrics={item.metrics}
+              width={textWidth}
+              fontFamily={item.fontFamily}
+              color={INK}
+              renderSurahName={() => (
+                <View style={{ alignItems: "center", justifyContent: "center" }}>
                   <Text
                     style={{
-                      color: "#263B31",
-                      fontSize: Math.min(19, pageWidth * 0.043),
-                      fontWeight: "600",
+                      color: ACCENT,
+                      fontSize: Math.min(24, textWidth * 0.055),
+                      fontWeight: "700",
                       textAlign: "center",
-                      writingDirection: "rtl",
                     }}
                   >
-                    بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+                    {item.surahName ? (isAr ? item.surahName.ar : item.surahName.en) : ""}
                   </Text>
-                )}
-              />
-            </View>
+                </View>
+              )}
+              renderBasmallah={() => (
+                <Text
+                  style={{
+                    color: ACCENT,
+                    fontSize: Math.min(19, textWidth * 0.043),
+                    fontWeight: "600",
+                    textAlign: "center",
+                    writingDirection: "rtl",
+                  }}
+                >
+                  بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+                </Text>
+              )}
+            />
           </View>
         </View>
       );
     },
-    [height, isAr, pageHeight, pageHorizontalPadding, pageWidth, textWidth, width],
+    [area, isAr],
   );
 
+  let body;
+  if (!fontsLoaded && !fontError) {
+    body = (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <ActivityIndicator color={ACCENT} />
+      </View>
+    );
+  } else if (fontError) {
+    body = (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 24 }}>
+        <Text style={{ color: INK, textAlign: "center" }}>
+          {isAr ? "تعذّر تحميل خطوط المصحف" : "Could not load the Mushaf fonts"}
+        </Text>
+        <Text style={{ color: ACCENT, marginTop: 8, textAlign: "center" }}>{String(fontError)}</Text>
+      </View>
+    );
+  } else {
+    body = area ? (
+      <MushafPager
+        pageCount={PREVIEW_PAGES.length}
+        selectedIndex={selectedPageIndex}
+        onSelectedIndexChange={setSelectedPageIndex}
+        renderPage={renderPage}
+      />
+    ) : null;
+  }
+
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: PAGE_BACKGROUND,
+        paddingTop: insets.top,
+        paddingBottom: insets.bottom,
+        paddingLeft: insets.left,
+        paddingRight: insets.right,
+      }}
+    >
       <View
         style={{
-          minHeight: 58,
-          paddingHorizontal: spacing.lg,
+          height: HEADER_HEIGHT,
           flexDirection: "row",
           alignItems: "center",
-          gap: spacing.md,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.border,
+          paddingHorizontal: 8,
         }}
       >
         <Pressable
@@ -176,92 +219,32 @@ function MushafPagePreview() {
           accessibilityLabel={isAr ? "رجوع إلى قارئ القرآن" : "Back to Quran reader"}
           onPress={() => router.replace("/quran")}
           hitSlop={10}
-          style={{
-            width: 42,
-            height: 42,
-            borderRadius: 14,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: colors.surface,
-            borderWidth: 1,
-            borderColor: colors.border,
-          }}
+          style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}
         >
-          <Ionicons
-            name={isRTL ? "arrow-forward" : "arrow-back"}
-            size={20}
-            color={colors.textPrimary}
-          />
+          <Ionicons name="arrow-forward" size={20} color={ACCENT} />
         </Pressable>
-
-        <View style={{ flex: 1 }}>
-          <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>
-            {isAr ? "معاينة صفحات المصحف" : "Mushaf page preview"}
-          </Text>
-          <Text style={[typography.caption, { color: colors.textSecondary }]}>
-            {isAr
-              ? `اسحب للتقليب · الصفحة ${selectedPage.pageNumber}`
-              : `Swipe to turn · Page ${selectedPage.pageNumber}`}
-          </Text>
-        </View>
-
-        <View
-          style={{
-            paddingHorizontal: 11,
-            paddingVertical: 6,
-            borderRadius: 20,
-            backgroundColor: colors.surfaceSecondary,
-          }}
+        <Text
+          testID="mushaf-page-number"
+          style={{ flex: 1, textAlign: "center", color: ACCENT, fontSize: 13, fontWeight: "600" }}
         >
-          <Text style={[typography.caption, { color: colors.textSecondary }]}>
-            {selectedPage.pageNumber} / 3
-          </Text>
-        </View>
+          {`${selectedPage.pageNumber} / ${PREVIEW_PAGES.length}`}
+        </Text>
+        <View style={{ width: 36 }} />
       </View>
 
-      {!fontsLoaded && !fontError ? (
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-          <ActivityIndicator color={colors.primary} />
-          <Text
-            style={[
-              typography.caption,
-              { color: colors.textSecondary, marginTop: spacing.md },
-            ]}
-          >
-            {isAr ? "جارٍ تحميل خطوط المصحف…" : "Loading Mushaf fonts…"}
-          </Text>
-        </View>
-      ) : fontError ? (
-        <View
-          style={{
-            margin: spacing.lg,
-            padding: spacing.lg,
-            borderRadius: 16,
-            backgroundColor: colors.surface,
-            borderWidth: 1,
-            borderColor: colors.border,
-          }}
-        >
-          <Text style={[typography.bodyStrong, { color: colors.textPrimary }]}>
-            {isAr ? "تعذّر تحميل خطوط المصحف" : "Could not load the Mushaf fonts"}
-          </Text>
-          <Text
-            style={[
-              typography.caption,
-              { color: colors.textSecondary, marginTop: spacing.xs },
-            ]}
-          >
-            {String(fontError)}
-          </Text>
-        </View>
-      ) : (
-        <MushafPager
-          pageCount={PREVIEW_PAGES.length}
-          selectedIndex={selectedPageIndex}
-          onSelectedIndexChange={setSelectedPageIndex}
-          renderPage={renderPage}
-        />
-      )}
+      <View
+        style={{ flex: 1 }}
+        onLayout={(event) => {
+          const { width, height } = event.nativeEvent.layout;
+          setArea((previous) =>
+            previous && previous.width === width && previous.height === height
+              ? previous
+              : { width, height },
+          );
+        }}
+      >
+        {body}
+      </View>
     </View>
   );
 }
