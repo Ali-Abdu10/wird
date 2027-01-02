@@ -44,6 +44,7 @@ import {
   createGroupWirdPlan,
   getGroupSummary,
   recordWirdCompletion,
+  undoWirdCompletion,
 } from "@/services/supabase/wird";
 import { radii, sizing, spacing, typography } from "@/theme";
 import type {
@@ -176,6 +177,23 @@ export default function GroupDetailsScreen() {
     }
     setFeedback(
       isAr ? "تم تسجيل وِردك لليوم." : "Your wird for today has been recorded.",
+    );
+    await load();
+  };
+
+  const handleUndo = async () => {
+    if (!id || submitting || !completedToday) return;
+    setSubmitting(true);
+    setError(null);
+    setFeedback(null);
+    const result = await undoWirdCompletion(id);
+    setSubmitting(false);
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    setFeedback(
+      isAr ? "تم التراجع عن إتمام اليوم." : "Today's completion was undone.",
     );
     await load();
   };
@@ -587,6 +605,13 @@ export default function GroupDetailsScreen() {
                     disabled={completedToday || !activePlan}
                     onPress={() => void handleComplete()}
                   />
+                  {completedToday ? (
+                    <SecondaryButton
+                      title={isAr ? "تراجع عن الإتمام" : "Undo completion"}
+                      disabled={submitting}
+                      onPress={() => void handleUndo()}
+                    />
+                  ) : null}
                   <SecondaryButton
                     title={isAr ? "فتح المصحف للقراءة" : "Open Quran reader"}
                     onPress={() => router.push("/quran" as never)}

@@ -2,7 +2,8 @@ import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { appEnv } from "@/config/env";
-import { getProfile, logout as logoutService } from "@/services/supabase/auth";
+import { deviceTimezoneFor } from "@/features/auth/timezone";
+import { getProfile, logout as logoutService, updateProfile } from "@/services/supabase/auth";
 import { getSupabaseClient } from "@/services/supabase/client";
 import type { UserProfile } from "@/types/domain";
 
@@ -90,7 +91,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    setProfile(result.data);
+    let nextProfile = result.data;
+    const timezone = deviceTimezoneFor(nextSession.user.app_metadata?.provider, nextProfile);
+    if (timezone) {
+      // If saving fails the profile stays untouched, so the next sign-in tries again.
+      const updated = await updateProfile(nextProfile.id, { ...nextProfile, timezone });
+      if (!mountedRef.current || version !== authVersionRef.current) return;
+      if (updated.data) nextProfile = updated.data;
+    }
+
+    setProfile(nextProfile);
     setStatus("authenticated");
     setError(null);
   }, []);
