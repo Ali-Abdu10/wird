@@ -29,6 +29,7 @@ import {
 } from "@/lib/format";
 import { useLocalization } from "@/lib/localization-provider";
 import { getMyDashboard, recordWirdCompletion, undoWirdCompletion } from "@/services/supabase/wird";
+import { hasUnreadNotifications } from "@/services/supabase/notifications";
 import { startSoloWird } from "@/services/supabase/solo";
 import { radii, sizing, spacing, typography } from "@/theme";
 import type { DashboardSummary } from "@/types/domain";
@@ -98,6 +99,15 @@ export default function HomeScreen() {
     setDashboard(result.data);
     setLoading(false);
   }, [isAr]);
+
+  const [hasUnread, setHasUnread] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      void hasUnreadNotifications().then((value) => { if (active) setHasUnread(value); }).catch(() => undefined);
+      return () => { active = false; };
+    }, []),
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -253,11 +263,14 @@ export default function HomeScreen() {
               </View>
             </View>
           </View>
+          <View>
           <IconButton
             icon="notifications-outline"
             accessibilityLabel={isAr ? "الإشعارات" : "Notifications"}
             onPress={() => router.push("/notifications" as never)}
           />
+          {hasUnread ? <View pointerEvents="none" style={{ position: "absolute", top: 8, right: 8, width: 10, height: 10, borderRadius: radii.pill, backgroundColor: colors.brass }} /> : null}
+          </View>
         </View>
 
         <View style={{ gap: spacing.xs + 2 }}>
