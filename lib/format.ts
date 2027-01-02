@@ -187,3 +187,49 @@ export function listTimezones(): string[] {
   }
   return Array.from(seen).sort((a, b) => a.localeCompare(b));
 }
+
+/** Arabic and English Hijri month/era markers that Intl may append. */
+const HIJRI_ERA_MARKER = /\s*(?:هـ|ه|AH)\s*$/i;
+
+/** Removes a trailing era marker, so the screen can add its own once. */
+export function stripHijriEraMarker(text: string): string {
+  return text.replace(HIJRI_ERA_MARKER, "").trim();
+}
+
+/** Only what the helper reads, so tests and engines can supply smaller fakes. */
+type DateFormatter = {
+  format: (date: Date) => string;
+  resolvedOptions: () => { calendar?: string };
+};
+type DateFormatterFactory = (locale: string, options: Intl.DateTimeFormatOptions) => DateFormatter;
+
+const HIJRI_CALENDARS = ["islamic-umalqura", "islamic"] as const;
+
+/**
+ * The Hijri date as "day month year" without an era marker, or "" when no
+ * Hijri calendar is available. An engine that ignores an unknown calendar
+ * falls back to Gregorian silently, so the resolved calendar is checked before
+ * using the output. Gregorian text must never be shown as Hijri.
+ */
+export function formatHijriDate(
+  date: Date,
+  language: "ar" | "en",
+  createFormatter: DateFormatterFactory = (locale, options) => new Intl.DateTimeFormat(locale, options),
+): string {
+  for (const calendar of HIJRI_CALENDARS) {
+    try {
+      const formatter = createFormatter(language, {
+        calendar,
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      });
+      const resolved = formatter.resolvedOptions().calendar ?? "";
+      if (!resolved.startsWith("islamic")) continue;
+      return stripHijriEraMarker(formatter.format(date));
+    } catch {
+      // Try the next calendar name; an unsupported one throws.
+    }
+  }
+  return "";
+}
