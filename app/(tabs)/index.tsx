@@ -16,6 +16,7 @@ import {
   PrimaryButton,
   ProgressBar,
   Screen,
+  SecondaryButton,
   SectionHeader,
   Skeleton,
 } from "@/components/ui";
@@ -27,7 +28,7 @@ import {
   weekdayLabel,
 } from "@/lib/format";
 import { useLocalization } from "@/lib/localization-provider";
-import { getMyDashboard, recordWirdCompletion } from "@/services/supabase/wird";
+import { getMyDashboard, recordWirdCompletion, undoWirdCompletion } from "@/services/supabase/wird";
 import { radii, sizing, spacing, typography } from "@/theme";
 import type { DashboardSummary } from "@/types/domain";
 
@@ -58,7 +59,7 @@ function formatHeaderDates(date: Date, language: "ar" | "en") {
   }
 
   // Intl may already append the Hijri era marker (هـ / AH); the header adds it once below.
-  hijri = hijri.replace(/\\s*(?:هـ|ه|AH)\\s*$/i, "").trim();
+  hijri = hijri.replace(/\s*(?:هـ|ه|AH)\s*$/i, "").trim();
 
   return { hijri };
 }
@@ -77,6 +78,8 @@ export default function HomeScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  // Kept so the undo action still targets the right group after the list reorders.
+  const [undoGroupId, setUndoGroupId] = useState<string | null>(null);
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const [showGregorianDate, setShowGregorianDate] = useState(false);
 
@@ -125,11 +128,27 @@ export default function HomeScreen() {
       setError(result.error);
       return;
     }
+    setUndoGroupId(primaryGroup.id);
     setFeedback(
       isAr
         ? `تم تسجيل وِردك اليوم في «${primaryGroup.name}».`
         : `Recorded today's wird for "${primaryGroup.name}".`,
     );
+    await load();
+  };
+
+  const handleUndo = async (groupId: string) => {
+    if (submitting) return;
+    setSubmitting(true);
+    setError(null);
+    setFeedback(null);
+    const result = await undoWirdCompletion(groupId);
+    setSubmitting(false);
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    setUndoGroupId(null);
     await load();
   };
 
@@ -238,7 +257,14 @@ export default function HomeScreen() {
           </Text>
         </View>
 
-        {feedback ? <FeedbackBanner message={feedback} tone="success" /> : null}
+        {feedback ? (
+          <FeedbackBanner
+            message={feedback}
+            tone="success"
+            actionLabel={isAr ? "تراجع" : "Undo"}
+            onAction={undoGroupId ? () => void handleUndo(undoGroupId) : undefined}
+          />
+        ) : null}
 
         {error ? (
           <FeedbackBanner
@@ -410,6 +436,14 @@ export default function HomeScreen() {
                       icon="checkmark-circle-outline"
                       loading={submitting}
                       onPress={() => void handleCompletePrimary()}
+                    />
+                  ) : null}
+
+                  {primaryGroup.myCompletedToday && !feedback ? (
+                    <SecondaryButton
+                      title={isAr ? "تراجع عن إتمام اليوم" : "Undo today's completion"}
+                      disabled={submitting}
+                      onPress={() => void handleUndo(primaryGroup.id)}
                     />
                   ) : null}
                 </View>

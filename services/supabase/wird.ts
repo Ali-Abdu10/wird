@@ -307,6 +307,15 @@ export async function recordWirdCompletion(groupId: string): Promise<AuthResult<
   };
 }
 
+/** Removes the caller's completion for today (group timezone, decided by the server). */
+export async function undoWirdCompletion(groupId: string): Promise<AuthResult<true>> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return unavailable();
+  const { error } = await supabase.rpc("undo_wird_completion", { target_group_id: groupId });
+  if (error) return { data: null, error: safeError(error, "Could not undo wird completion.") };
+  return { data: true, error: null };
+}
+
 export async function listGroupCompletions(groupId: string): Promise<AuthResult<WirdCompletion[]>> {
   const supabase = getSupabaseClient();
   if (!supabase) return unavailable();
