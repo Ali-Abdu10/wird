@@ -3,23 +3,35 @@ import { Text } from "react-native";
 
 import { Card, FeedbackBanner, PrimaryButton, SecondaryButton, SectionHeader, TextInputField } from "@/components/ui";
 import { formatReminderTime, parseReminderTime } from "@/features/reminders/calendar";
+import { REMINDER_SLOTS, SLOT_CONFIG, type ReminderSlot } from "@/features/reminders/slots";
 import { useColors } from "@/hooks/use-colors";
 import { useLocalization } from "@/lib/localization-provider";
 import { clearReminder, getSavedReminder, openGoogleCalendar, reminderMode, setReminder } from "@/lib/reminders";
 import { spacing, typography } from "@/theme";
 
 export function ReminderCard() {
+  return (
+    <>
+      {REMINDER_SLOTS.map((slot) => (
+        <ReminderSlotCard key={slot} slot={slot} />
+      ))}
+    </>
+  );
+}
+
+function ReminderSlotCard({ slot }: { slot: ReminderSlot }) {
+  const config = SLOT_CONFIG[slot];
   const { language, isRTL } = useLocalization();
   const colors = useColors();
   const isAr = language === "ar";
   const isCalendar = reminderMode === "calendar";
-  const [value, setValue] = useState("06:00");
+  const [value, setValue] = useState(formatReminderTime(config.defaultTime));
   const [saved, setSaved] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; tone: "success" | "error" } | null>(null);
 
   useEffect(() => {
     let active = true;
-    void getSavedReminder()
+    void getSavedReminder(slot)
       .then((time) => {
         if (!active || !time) return;
         setValue(formatReminderTime(time));
@@ -29,9 +41,9 @@ export function ReminderCard() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [slot]);
 
-  const title = isAr ? "حان وقت وِردك" : "Time for your wird";
+  const title = isAr ? config.title.ar : config.title.en;
 
   const readTime = () => {
     const time = parseReminderTime(value);
@@ -47,7 +59,7 @@ export function ReminderCard() {
   const save = async () => {
     const time = readTime();
     if (!time) return;
-    const { error } = await setReminder(time, title);
+    const { error } = await setReminder(slot, time, title);
     if (error) {
       setMessage({
         tone: "error",
@@ -76,14 +88,14 @@ export function ReminderCard() {
   };
 
   const turnOff = async () => {
-    await clearReminder();
+    await clearReminder(slot);
     setSaved(null);
     setMessage(null);
   };
 
   return (
     <Card style={{ gap: spacing.md }}>
-      <SectionHeader title={isAr ? "التذكير اليومي" : "Daily reminder"} />
+      <SectionHeader title={isAr ? config.label.ar : config.label.en} />
       <Text
         style={[
           typography.caption,
