@@ -13,7 +13,7 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('22222222-2222-2222-2222-222222222222','member@x.test','{"username":"member2","display_name":"Member Two"}'),
   ('33333333-3333-3333-3333-333333333333','outsider@x.test','{"username":"outsider3","display_name":"Outsider Three"}');
 
-create or replace function pg_temp.expect_error(stmt text, want text) returns void language plpgsql as $
+create or replace function pg_temp.expect_error(stmt text, want text) returns void language plpgsql as $expect_error$
 declare
   actual_error text;
 begin
@@ -33,7 +33,7 @@ begin
   end if;
 
   raise notice 'PASS error: %', want;
-end $;
+end $expect_error$;
 
 create or replace function pg_temp.check(cond boolean, label text) returns void language plpgsql as $$
 begin
@@ -99,7 +99,7 @@ select pg_temp.expect_error(format('select public.undo_wird_completion(%L::uuid)
 reset role;
 select 'ALL UNDO CHECKS DONE' as status;
 
-create or replace function pg_temp.expect_error(stmt text, want text) returns void language plpgsql as $
+create or replace function pg_temp.expect_error(stmt text, want text) returns void language plpgsql as $expect_error$
 declare
   actual_error text;
 begin
@@ -119,7 +119,7 @@ begin
   end if;
 
   raise notice 'PASS error: %', want;
-end $;
+end $expect_error$;
 create or replace function pg_temp.check(cond boolean, label text) returns void language plpgsql as $$
 begin
   if not cond then raise exception 'FAIL: %', label; end if;
