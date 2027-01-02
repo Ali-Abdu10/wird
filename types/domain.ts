@@ -133,6 +133,8 @@ export type AppNotification = {
   groupId: string | null;
   isRead: boolean;
   createdAt: string;
+  actorName: string | null;
+  groupName: string | null;
 };
 
 export type ActivityItem = {
