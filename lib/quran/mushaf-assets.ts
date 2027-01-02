@@ -1842,6 +1842,11 @@ export function getMushafFontFamily(pageNumber: number) {
   return `MushafPage${clampMushafPage(pageNumber)}`;
 }
 
+/** Native builds bundle every page. The web build (mushaf-assets.web.ts) downloads them in groups. */
+export function loadMushafPageData(_pageNumber: number): Promise<void> {
+  return Promise.resolve();
+}
+
 export function getMushafPage(pageNumber: number) {
   const page = clampMushafPage(pageNumber);
   const cached = pageCache.get(page);
