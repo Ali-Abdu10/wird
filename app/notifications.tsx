@@ -1,5 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { notificationRoute, notificationText } from "@/features/notifications/content";
 import { Text, View } from "react-native";
 
 import { AuthGuard } from "@/components/auth-guard";
@@ -43,7 +45,7 @@ export default function NotificationsScreen() {
     }
     setLoading(true);
     setError(null);
-    const result = await listNotifications(userId);
+    const result = await listNotifications();
     if (result.error) {
       setError(result.error);
       setItems([]);
@@ -53,12 +55,7 @@ export default function NotificationsScreen() {
     setLoading(false);
   }, [userId]);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      void load();
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [load]);
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   const handleMarkRead = async (id: string) => {
     const result = await markNotificationRead(id);
@@ -110,12 +107,14 @@ export default function NotificationsScreen() {
                   <ListItem
                     key={notification.id}
                     divider={idx > 0}
-                    title={notification.title}
-                    subtitle={notification.body}
+                    title={notificationText(notification, isAr).title}
+                    subtitle={notificationText(notification, isAr).body}
                     onPress={() => {
                       if (!notification.isRead) {
                         void handleMarkRead(notification.id);
                       }
+                      const route = notificationRoute(notification.kind);
+                      if (route) router.navigate(route as never);
                     }}
                     leading={
                       <View
