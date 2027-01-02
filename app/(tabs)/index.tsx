@@ -29,6 +29,7 @@ import {
 } from "@/lib/format";
 import { useLocalization } from "@/lib/localization-provider";
 import { getMyDashboard, recordWirdCompletion, undoWirdCompletion } from "@/services/supabase/wird";
+import { startSoloWird } from "@/services/supabase/solo";
 import { radii, sizing, spacing, typography } from "@/theme";
 import type { DashboardSummary } from "@/types/domain";
 
@@ -150,6 +151,21 @@ export default function HomeScreen() {
     }
     setUndoGroupId(null);
     await load();
+  };
+
+  const handleStartSolo = async (pages: number) => {
+    if (submitting) return;
+    setSubmitting(true);
+    setError(null);
+    const result = await startSoloWird({
+      name: isAr ? "وِردي" : "My wird",
+      timezone: profile?.timezone ?? "UTC",
+      pages,
+    });
+    setSubmitting(false);
+    // Reload either way: the group may exist even if saving its plan failed.
+    await load();
+    if (result.error) setError(result.error);
   };
 
   const displayName = profile?.displayName ?? (isAr ? "صديق وِرد" : "Reader");
@@ -449,17 +465,33 @@ export default function HomeScreen() {
                 </View>
               </Card>
             ) : (
-              <EmptyState
-                icon="book-outline"
-                title={isAr ? "ابدأ أول ورد جماعي" : "Start your first shared wird"}
-                description={
-                  isAr
-                    ? "أنشئ مجموعة خاصة أو اقبل دعوة من صديق لتتابع وردك اليومي هنا."
-                    : "Create a private group or accept a friend's invite to track your daily wird here."
-                }
-                actionLabel={isAr ? "الانتقال إلى المجموعات" : "Go to groups"}
-                onAction={() => router.push("/(tabs)/groups" as never)}
-              />
+              dashboard ? <View style={{ gap: spacing.md }}>
+                <EmptyState
+                  icon="book-outline"
+                  title={isAr ? "ابدأ وِردك اليوم" : "Start your wird today"}
+                  description={
+                    isAr
+                      ? "اختر مقدارك اليومي وابدأ لوحدك، وتقدر تدعو أصدقاءك لاحقًا."
+                      : "Pick a daily amount and start on your own. You can invite friends later."
+                  }
+                />
+                {[1, 2, 4].map((pages) => (
+                  <PrimaryButton
+                    key={pages}
+                    title={
+                      isAr
+                        ? pages === 1 ? "صفحة يوميًا" : pages === 2 ? "صفحتان يوميًا" : `${pages} صفحات يوميًا`
+                        : `${pages} ${pages === 1 ? "page" : "pages"} a day`
+                    }
+                    disabled={submitting}
+                    onPress={() => void handleStartSolo(pages)}
+                  />
+                ))}
+                <SecondaryButton
+                  title={isAr ? "أو انضم إلى مجموعة" : "Or join a group"}
+                  onPress={() => router.push("/(tabs)/groups" as never)}
+                />
+              </View> : null
             )}
 
             <Card style={{ gap: spacing.lg }}>

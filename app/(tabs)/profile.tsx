@@ -15,6 +15,7 @@ import {
   SectionHeader,
   TextInputField,
 } from "@/components/ui";
+import { ReminderCard } from "@/components/reminders/reminder-card";
 import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/lib/auth-provider";
 import { shortInitials } from "@/lib/format";
@@ -205,6 +206,8 @@ export default function ProfileScreen() {
           <SectionHeader title={isAr ? "التفضيلات" : "Preferences"} />
           <PreferenceControls />
         </Card>
+
+        <ReminderCard />
 
         <View>
           <SectionHeader title={isAr ? "الحساب" : "Account"} />

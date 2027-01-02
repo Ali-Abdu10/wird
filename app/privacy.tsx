@@ -36,12 +36,12 @@ const SECTIONS = [
   },
   {
     icon: "book-outline" as const,
-    titleAr: "قراءة القرآن دون إنترنت",
+    titleAr: "القراءة دون إنترنت",
     titleEn: "Offline Quran reading",
     bodyAr:
-      "نص القرآن الكريم مدمج بالكامل داخل التطبيق ويعمل دون اتصال بالإنترنت، ولا يتم تتبّع سلوك قراءتك أو بيع أي بيانات.",
+      "في نسخة الويب تُحمَّل صفحات المصحف عند فتحها، وقد تعمل دون إنترنت الصفحات التي سبق تحميلها فقط. لا يتم تتبّع سلوك قراءتك أو بيع أي بيانات.",
     bodyEn:
-      "The full Quran text is bundled offline inside the app. We never track reading ads or sell your personal data.",
+      "On the web, Mushaf pages download when you open them, and only pages already downloaded may work offline. We never track your reading or sell your personal data.",
   },
 ];
 
