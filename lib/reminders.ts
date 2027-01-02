@@ -3,20 +3,31 @@ import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 
 import { formatReminderTime, parseReminderTime, type ReminderTime } from "@/features/reminders/calendar";
+import { SLOT_CONFIG, type ReminderSlot } from "@/features/reminders/slots";
 
 /** Native builds schedule a notification on the device. The web build uses reminders.web.ts. */
 export const reminderMode: "notification" | "calendar" = "notification";
 
-const STORAGE_KEY = "wird.dailyReminder";
-const NOTIFICATION_ID = "wird-daily-reminder";
 const CHANNEL_ID = "wird-reminders";
 
-export async function getSavedReminder(): Promise<ReminderTime | null> {
-  const value = await AsyncStorage.getItem(STORAGE_KEY);
+/** Without a handler, a reminder that fires while the app is open is not shown. */
+export function configureReminderNotifications(): void {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+    }),
+  });
+}
+
+export async function getSavedReminder(slot: ReminderSlot): Promise<ReminderTime | null> {
+  const value = await AsyncStorage.getItem(SLOT_CONFIG[slot].storageKey);
   return value ? parseReminderTime(value) : null;
 }
 
-export async function setReminder(time: ReminderTime, title: string): Promise<{ error: "permission" | "failed" | null }> {
+export async function setReminder(slot: ReminderSlot, time: ReminderTime, title: string): Promise<{ error: "permission" | "failed" | null }> {
   try {
     if (Platform.OS === "android") {
       // Android 13 only shows the permission prompt once a channel exists.
@@ -28,9 +39,9 @@ export async function setReminder(time: ReminderTime, title: string): Promise<{ 
     const permission = await Notifications.requestPermissionsAsync();
     if (!permission.granted) return { error: "permission" };
 
-    await Notifications.cancelScheduledNotificationAsync(NOTIFICATION_ID);
+    await Notifications.cancelScheduledNotificationAsync(SLOT_CONFIG[slot].notificationId);
     await Notifications.scheduleNotificationAsync({
-      identifier: NOTIFICATION_ID,
+      identifier: SLOT_CONFIG[slot].notificationId,
       content: { title },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DAILY,
@@ -39,16 +50,16 @@ export async function setReminder(time: ReminderTime, title: string): Promise<{ 
         channelId: CHANNEL_ID,
       },
     });
-    await AsyncStorage.setItem(STORAGE_KEY, formatReminderTime(time));
+    await AsyncStorage.setItem(SLOT_CONFIG[slot].storageKey, formatReminderTime(time));
     return { error: null };
   } catch {
     return { error: "failed" };
   }
 }
 
-export async function clearReminder(): Promise<void> {
-  await Notifications.cancelScheduledNotificationAsync(NOTIFICATION_ID);
-  await AsyncStorage.removeItem(STORAGE_KEY);
+export async function clearReminder(slot: ReminderSlot): Promise<void> {
+  await Notifications.cancelScheduledNotificationAsync(SLOT_CONFIG[slot].notificationId);
+  await AsyncStorage.removeItem(SLOT_CONFIG[slot].storageKey);
 }
 
 export async function openGoogleCalendar(_time: ReminderTime, _title: string): Promise<void> {}
