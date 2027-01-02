@@ -25,14 +25,14 @@ function floatingStamp(date: Date, { hour, minute }: ReminderTime): string {
 const escapeText = (text: string) =>
   text.replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\n/g, "\\n");
 
-export function buildDailyCalendarFile(time: ReminderTime, title: string, now = new Date()): string {
+export function buildDailyCalendarFile(time: ReminderTime, title: string, uid: string, now = new Date()): string {
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//WIRD//Daily reminder//AR",
     "BEGIN:VEVENT",
     // A stable UID lets a calendar update the event when it is imported again.
-    "UID:daily-wird-reminder@wird",
+    `UID:${uid}`,
     `DTSTAMP:${now.toISOString().replace(/[-:]|\.\d{3}/g, "")}`,
     `DTSTART:${floatingStamp(now, time)}`,
     "DURATION:PT15M",
