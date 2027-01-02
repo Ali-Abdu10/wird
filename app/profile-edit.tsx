@@ -149,9 +149,9 @@ export default function ProfileEditScreen() {
         username: normalizedUsername,
         timezone: timezone.trim(),
       });
-      if (result.error) {
+      if (result.error || !result.data) {
         setIsError(true);
-        setMessage(result.error);
+        setMessage(result.error ?? (isAr ? "تعذر حفظ التغييرات." : "Could not save your changes."));
         return;
       }
 
