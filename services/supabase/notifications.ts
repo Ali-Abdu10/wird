@@ -3,26 +3,31 @@ import { getSupabaseClient } from "@/services/supabase/client";
 import { safeError, unavailable } from "@/services/supabase/errors";
 import type { ActivityItem, AppNotification, NotificationKind } from "@/types/domain";
 
-export async function listNotifications(userId: string): Promise<AuthResult<AppNotification[]>> {
+type NotificationRow = {
+  id: string; user_id: string; kind: string; title: string; body: string;
+  group_id: string | null; is_read: boolean; created_at: string;
+  actor_name: string | null; group_name: string | null;
+};
+
+export async function hasUnreadNotifications(): Promise<boolean> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return false;
+  const { count, error } = await supabase.from("notifications")
+    .select("id", { count: "exact", head: true }).eq("is_read", false);
+  return !error && (count ?? 0) > 0;
+}
+
+export async function listNotifications(): Promise<AuthResult<AppNotification[]>> {
   const supabase = getSupabaseClient();
   if (!supabase) return unavailable();
-  const { data, error } = await supabase
-    .from("notifications")
-    .select("id, user_id, kind, title, body, group_id, is_read, created_at")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(50);
+  const { data, error } = await supabase.rpc("list_my_notifications");
   if (error) return { data: null, error: safeError(error, "Could not load notifications.") };
   return {
-    data: (data ?? []).map((row) => ({
-      id: row.id,
-      userId: row.user_id,
-      kind: row.kind as NotificationKind,
-      title: row.title,
-      body: row.body,
-      groupId: row.group_id,
-      isRead: row.is_read,
-      createdAt: row.created_at,
+    data: ((data ?? []) as NotificationRow[]).map((row) => ({
+      id: row.id, userId: row.user_id, kind: row.kind as NotificationKind,
+      title: row.title, body: row.body, groupId: row.group_id,
+      isRead: row.is_read, createdAt: row.created_at,
+      actorName: row.actor_name, groupName: row.group_name,
     })),
     error: null,
   };
