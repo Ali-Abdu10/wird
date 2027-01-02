@@ -23,6 +23,7 @@ import {
 import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/lib/auth-provider";
 import {
+  formatHijriDate,
   formatWirdPlanLabel,
   shortInitials,
   weekdayLabel,
@@ -38,32 +39,7 @@ const logoIcon = require("@/assets/images/wird-logo-mark.png");
 const SHOW_GREGORIAN_DATE_KEY = "wird.showGregorianDate";
 
 function formatHeaderDates(date: Date, language: "ar" | "en") {
-  const locale = language === "ar" ? "ar" : "en";
-  let hijri = "";
-  try {
-    hijri = new Intl.DateTimeFormat(locale, {
-      calendar: "islamic-umalqura",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }).format(date);
-  } catch {
-    try {
-      hijri = new Intl.DateTimeFormat(locale, {
-        calendar: "islamic",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      }).format(date);
-    } catch {
-      hijri = "";
-    }
-  }
-
-  // Intl may already append the Hijri era marker (هـ / AH); the header adds it once below.
-  hijri = hijri.replace(/\s*(?:هـ|ه|AH)\s*$/i, "").trim();
-
-  return { hijri };
+  return { hijri: formatHijriDate(date, language) };
 }
 
 export default function HomeScreen() {
@@ -83,6 +59,7 @@ export default function HomeScreen() {
   // Kept so the undo action still targets the right group after the list reorders.
   const [undoGroupId, setUndoGroupId] = useState<string | null>(null);
   const [currentDate, setCurrentDate] = useState(() => new Date());
+  const hijriDate = formatHeaderDates(currentDate, language).hijri;
   const [showGregorianDate, setShowGregorianDate] = useState(false);
 
   const load = useCallback(async () => {
@@ -258,7 +235,7 @@ export default function HomeScreen() {
                     { color: colors.textSecondary, textAlign, writingDirection },
                   ]}
                 >
-                  {formatHeaderDates(currentDate, language).hijri} {isAr ? "هـ" : "AH"}
+                  {hijriDate ? `${hijriDate} ${isAr ? "هـ" : "AH"}` : null}
                 </Text>
               </View>
             </View>
