@@ -2,7 +2,7 @@ import "@/global.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 import "@/lib/_core/nativewind-pressable";
@@ -10,6 +10,7 @@ import { ToastProvider } from "@/components/ui";
 import { ThemeProvider, useThemeContext } from "@/lib/theme-provider";
 import { LocalizationProvider } from "@/lib/localization-provider";
 import { AuthProvider } from "@/lib/auth-provider";
+import { configureReminderNotifications } from "@/lib/reminders";
 import { SafeAreaProvider, initialWindowMetrics } from "react-native-safe-area-context";
 
 const FALLBACK_METRICS = {
@@ -41,6 +42,10 @@ export default function RootLayout() {
         },
       }),
   );
+
+  useEffect(() => {
+    configureReminderNotifications();
+  }, []);
 
   // Ensure minimum 8px padding for top and bottom on mobile
   const providerInitialMetrics = useMemo(() => {
